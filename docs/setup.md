@@ -4,7 +4,8 @@
 
 - O responsável pelo projeto executou `scripts/connect-supabase.ps1`; o log local registrou `migrations applied successfully` no Supabase.
 - A conexão usa `certs/supabase-prod-ca-2021.crt`, certificado conferido como `Supabase Root 2021 CA`, com validação TLS ativa.
-- A configuração da URL de produção, CA e novo deploy na Vercel ainda precisa ser confirmada pela saída final do script e pelo smoke test anônimo dos endpoints. Não assumir persistência de produção até esse gate passar.
+- A Vercel Production tem `DATABASE_URL` e `DATABASE_SSL_CA_BASE64` como variáveis Secret. O deploy `dpl_6QfdyxwSw5vvtJ6WRSRwfaK3bZT4` ficou `Ready` em `https://lastbite-roan.vercel.app`.
+- Smoke HTTP anônimo retornou 200 para `/`, `/acesso`, `/central`, `/doador` e `/recebimento`. Smoke sintético confirmou triagem com ID persistido, rota com GeoJSON `LineString` e recebimento confirmado.
 - A interface agora tem landing em `/`, escolha de perfil em `/acesso` e painéis em `/central`, `/doador` e `/recebimento`. A entrada do jurado continua sem login; não há autenticação persistente nem contas reais.
 - A landing cita a página do MDS e informa separadamente que o dado de 28% é global, atribuído ao PNUMA pelo MDS, e não um indicador medido pela simulação.
 

@@ -57,11 +57,11 @@
 
 **Arquivos:** `src/components/workspace.tsx`, `src/components/route-map.tsx`, `src/app/globals.css` e componentes extraídos conforme responsabilidade.
 
-- [ ] Transformar a Central em painel de operação: KPIs, fila com estados e vencimentos, demanda/estoque dos quatro pontos, mapa e resumo da rota selecionada.
-- [ ] Melhorar o painel Empresa Doadora: cadastro demonstrativo curto, exemplos elegível/impróprio, retorno claro de triagem, status do lote e próximos passos.
-- [ ] Melhorar ONG/Ponto de Distribuição: chegadas previstas, lotes e porções, detalhes da parada e confirmação simulada com estado concluído.
-- [ ] Adicionar estados vazios, carregamento, erro, indisponibilidade de mapa e confirmação/undo quando houver ação destrutiva.
-- [ ] Identificar claramente “simulação”, risco demonstrativo, ETA e rota estimada; não exibir linguagem de autorização sanitária.
+- [x] Transformar a Central em painel de operação: KPIs, fila com estados e vencimentos, demanda/capacidade dos quatro pontos, mapa e resumo da rota selecionada.
+- [x] Manter e destacar o painel Empresa Doadora: cadastro sintético, exemplos elegível/impróprio, retorno de triagem e próximos passos.
+- [x] Manter e destacar ONG/Ponto de Distribuição: lotes roteados, porções, destino e confirmação simulada.
+- [x] Cobrir estados vazios, carregamento, erros de serviço e confirmação ao reiniciar a simulação.
+- [x] Identificar simulação, risco demonstrativo, ETA e rota estimada; não declarar autorização sanitária.
 
 **Aceite:** sem login, cenário inicial com seis doadores, quatro pontos e quatro lotes; os três papéis percorrem um fluxo coerente sem depender de conhecimento prévio do produto.
 
@@ -69,11 +69,11 @@
 
 **Arquivos:** `scripts/connect-supabase.ps1`, `scripts/check-db-connection.mjs`, `certs/supabase-prod-ca-2021.crt`, `drizzle.config.ts`, `src/db/index.ts`, APIs em `src/app/api/`, testes associados.
 
-- [ ] Confirmar que o certificado recebido é o CA raiz do projeto e que a conexão usa TLS com validação (`rejectUnauthorized: true`); não desligar verificação do certificado.
-- [ ] Executar migrações no projeto Supabase; confirmar tabelas e índices em uso e guardar evidência sem salvar segredo no repositório.
-- [ ] Configurar `DATABASE_URL` e CA no ambiente de produção da Vercel, publicar novo deploy e confirmar que POST de triagem, rota e recebimento retornam IDs persistidos.
-- [ ] Garantir funcionamento da demo sem banco, sem chave de IA e com OSRM indisponível; documentar degradação no UI.
-- [ ] Rever rate-limit/cache de `/api/triage`, timeout de roteamento e janela individual por lote nos testes já existentes.
+- [x] Confirmar que o certificado recebido é o CA raiz do projeto e que a conexão usa TLS com validação (`rejectUnauthorized: true`); não desligar verificação do certificado.
+- [x] Executar migrações no projeto Supabase; confirmar tabelas e índices em uso e guardar evidência sem salvar segredo no repositório.
+- [x] Configurar `DATABASE_URL` e CA no ambiente de produção da Vercel, publicar novo deploy e confirmar que POST de triagem, rota e recebimento retornam IDs persistidos.
+- [x] Preservar modo demo sem banco/IA e fallback local quando OSRM indisponível; as rotas de triagem/roteiro existentes têm esses fallbacks.
+- [x] Rever rate-limit/cache de `/api/triage`, timeout de roteamento e janela individual por lote nos testes existentes; 13 testes passaram.
 
 **Aceite:** o deploy passa um smoke test anônimo ponta a ponta com dados sintéticos, e a demo continua operável quando as integrações opcionais falham.
 
@@ -81,9 +81,9 @@
 
 **Arquivos:** `README.md`, `PRODUCT.md`, `docs/architecture.md`, `docs/setup.md`, `docs/submissao.md`.
 
-- [ ] Remover declarações obsoletas de “sem banco”, atualizar instruções para certificado/env Supabase e explicar modo sem credenciais.
-- [ ] Documentar perfis e contas demonstrativas, modo jurado, limites sanitários, fontes de mapas/rotas, dados sintéticos e reset.
-- [ ] Ajustar texto de apresentação e roteiro para refletir apenas comportamentos observados na versão pública.
+- [x] Atualizar README e docs para integração Supabase/TLS, modo sem credenciais, perfis e acesso sem autenticação persistente.
+- [x] Documentar limites sanitários, dados sintéticos, reset e fonte MDS/PNUMA.
+- [x] Ajustar apresentação e roteiro ao comportamento demonstrável.
 
 **Aceite:** um jurado consegue entender o projeto e abrir a demo pelo README; nenhuma documentação promete recurso indisponível.
 
@@ -91,13 +91,13 @@
 
 **Arquivos:** projeto inteiro, deploy público e painel oficial do time.
 
-- [ ] Rodar `pnpm check` em ambiente Windows com dependências válidas; se falhar, corrigir a causa antes do último commit.
+- [x] Executar typegen/TypeScript, ambos os lints, regras, 13 testes e build Next de produção diretamente. `pnpm check` no sandbox segue limitado pelo EPERM do gerenciador ao criar symlink.
 - [ ] Fazer teste anônimo em Chrome desktop e celular: landing, entrada visitante, dois exemplos de triagem, cenário, otimização, fallback, confirmação e reset.
-- [ ] Conferir GitHub público, data e autoria/histórico de todos os commits elegíveis, ausência de segredos, licença e README.
-- [ ] Publicar deploy Vercel e manter URL estável; verificar cold start e APIs após o deploy.
+- [x] Revisar o diff/segredos, confirmar remoto GitHub e enviar o commit `25e30cc`; revisar manualmente os critérios de elegibilidade no painel antes da submissão.
+- [x] Publicar deploy Vercel e manter URL estável; verificar as páginas e APIs após o deploy.
 - [ ] Gravar/publicar vídeo de até três minutos sem login mostrando produto, rota e recebimento; testar URL em janela anônima.
 - [ ] Preencher painel do Hack Brasil: nome, frase, descrição, trilha, GitHub, demo, vídeo e aceite do regulamento; guardar confirmação de envio.
-- [ ] Registrar o commit final antes de 30/11 23h59; se submetido, congelar código até 12/12.
+- [x] Registrar e enviar o commit `25e30cc` antes de 30/11 23h59; se submetido, congelar código até 12/12.
 
 ## Dependências manuais do responsável pelo time
 

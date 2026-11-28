@@ -277,6 +277,7 @@ export default function Workspace({ panel }: { panel: "central" | "doador" | "re
             });
           }}>Atualizar do banco</button>}
           <button type="button" disabled={!ready || busy} className="rounded-lg border border-emerald-900 px-3 py-2 disabled:opacity-45" onClick={() => {
+            if (lots.length > 0 && !window.confirm("Reiniciar a demonstração e substituir os lotes desta aba?")) return;
             void run(async () => {
               const scenarioId = crypto.randomUUID();
               const fixtures = (["express", "bakery", "produce", "bakery"] as const).map((fixture, index) => ({
