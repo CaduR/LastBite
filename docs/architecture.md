@@ -2,9 +2,9 @@
 
 ## Estado atual
 
-O MVP demonstra uma oferta por vez. A página apresenta Doador, Central logística e Recebimento. `POST /api/triage` valida a entrada e usa dois resultados sintéticos predefinidos. `POST /api/routes` escolhe o primeiro ponto com capacidade para o lote, consulta OSRM para coordenadas fixas, gera uma alternativa local quando necessário e compara a previsão de entrega com a expiração do lote. A confirmação é simulada na página.
+O MVP tem páginas separadas em `/`, `/doador` e `/recebimento`. Cada aba pode cadastrar várias ofertas, selecionar lotes para roteamento e confirmar recebimentos individualmente. `POST /api/triage` usa dois resultados sintéticos predefinidos. `POST /api/routes` escolhe um ponto com capacidade, consulta OSRM com alternativa local e compara a previsão de entrega com a expiração do lote.
 
-O estado vive em memória no navegador e é reiniciado ao recarregar. Isso dá a cada jurado um cenário independente e elimina a dependência de um banco para a avaliação. Os endpoints usam datas ISO em UTC. O PostgreSQL segue preparado como extensão, com schema vazio e sem migração aplicada. A estimativa local usa 25 km/h. A tela apresenta a sequência de paradas em texto e a API retorna GeoJSON.
+O estado de navegação fica no armazenamento da aba. Com `DATABASE_URL` e o esquema migrado, o servidor grava ofertas, rotas, paradas e confirmações no PostgreSQL. Sem a variável, a demo funciona por aba. Os endpoints usam datas ISO em UTC. A estimativa local usa 25 km/h. A Central desenha o GeoJSON e lista as paradas.
 
 ## Arquitetura planejada do MVP
 
@@ -23,8 +23,8 @@ Fluxo planejado: doador → validação de entrada e triagem demonstrativa → l
 
 ## Persistência e confiança
 
-Supabase é o provedor planejado de PostgreSQL; o driver usado pela base é `pg`. Pool único por processo, máximo inicial de 5, criado sob demanda. Sem `DATABASE_URL`, build, lint e testes de fronteira não conectam. SQL/migrações só serão adicionados após derivar o esquema dos fluxos e revisá-lo; nada será aplicado a um banco nesta etapa.
+Supabase é o provedor planejado de PostgreSQL. O driver `pg` usa um pool por processo com até cinco conexões, criado sob demanda. O schema tem quatro tabelas e a migração fica em `drizzle/`. Use um banco de demonstração isolado. A fila da interface é própria da aba e não carrega registros criados em outra sessão. O identificador aleatório do lote dá acesso às ações sobre aquele lote sintético.
 
 ## Decisões pendentes
 
-Escolher conexão pooled vs direta conforme o projeto Supabase; validar limites concorrentes em Vercel; selecionar fornecedor de IA; confirmar a estratégia de limite/caching; definir origem de demanda e parâmetros sintéticos. OSRM, tiles e mapas dependem de termos, cota e disponibilidade dos respectivos serviços.
+O Gemini é opcional e reformula a justificativa dos dois cenários fixos. O servidor conserva o resultado determinístico e o prazo do lote. A resposta ou falha é cacheada por cenário durante cinco minutos na instância. Credenciais e migração do banco hospedado, cota do Gemini e validação no ambiente publicado dependem da configuração da equipe.

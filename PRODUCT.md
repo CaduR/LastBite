@@ -72,7 +72,7 @@ Todos os nomes, quantidades, endereços, coordenadas e contatos da demo são fic
 
 ## Recorte para submissão
 
-A demo cobre uma doação por vez com dois cenários fixos, uma rota e confirmação simulada. O estado fica na página de cada jurado. Banco compartilhado, integração com IA e visualização cartográfica ficam como expansão. O roteiro e os passos manuais estão em `docs/submissao.md`.
+A demo cobre vários lotes com dois cenários fixos, três painéis, traçado da rota e confirmação simulada. A fila visível fica na aba de cada jurado. O servidor pode gravar eventos no PostgreSQL e usar o Gemini para reformular a justificativa da triagem. O mapa exibe o traçado sem mapa-base. O roteiro e os passos manuais estão em `docs/submissao.md`.
 
 ## Manutenção
 

@@ -11,9 +11,11 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-Abra `http://localhost:3000`. Avalie uma oferta, planeje a rota na Central logística e confirme no painel de Recebimento. Escolha o cenário de registro incompleto para ver a recusa. Recarregar a página reinicia a simulação.
+Abra `http://localhost:3000` e navegue entre **Doador**, **Central logística** e **Recebimento**. Cadastre uma ou mais ofertas, selecione um lote na fila, confira o traçado e confirme a entrega. Escolha o cenário de registro incompleto para ver a recusa. Use **Reiniciar demonstração** para limpar o cenário da aba.
 
 A demo roda sem credenciais. Quando o OSRM falha ou passa de quatro segundos, a Central logística exibe uma estimativa local. O estado da simulação fica na página de cada jurado.
+
+Para gravar os eventos da demo no PostgreSQL, configure `DATABASE_URL` em um banco isolado e aplique a migração com `pnpm db:migrate` antes de ativar a variável na hospedagem. Para ativar a reformulação opcional da justificativa da triagem, configure `GEMINI_API_KEY` e `GEMINI_MODEL` no servidor.
 
 ## Publicar na Vercel
 
