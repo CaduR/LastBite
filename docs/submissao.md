@@ -11,9 +11,9 @@ O LastBite simula a redistribuição de excedentes alimentares entre doadores e 
 ## Roteiro de vídeo
 
 - **0:00–0:25** — Apresentar o desafio de organizar a entrega de excedentes dentro de uma janela de tempo.
-- **0:25–1:05** — Avaliar a oferta de exemplo recusada e mostrar o motivo. Selecionar 30 marmitas lacradas e avaliar a oferta aceita.
-- **1:05–2:05** — Planejar a rota, mostrar destino, modalidade, previsão de entrega e prazo do lote. Explicar a estimativa local de rota.
-- **2:05–2:40** — Confirmar recebimento e mostrar o indicador de porções. Informar que os dados e classificações são fictícios.
+- **0:25–1:05** — Usar os exemplos preenchíveis no Doador e mostrar a decisão, o risco simulado e a janela.
+- **1:05–2:05** — Carregar o cenário na Central, otimizar a fila e mostrar no mapa uma rota com suas paradas e a previsão de entrega. Explicar a estimativa usada quando o OSRM falha.
+- **2:05–2:40** — Confirmar recebimento e mostrar o estoque, as porções e os indicadores de impacto da simulação.
 
 ## Conferência antes de enviar
 

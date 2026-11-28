@@ -2,6 +2,8 @@
 
 Projeto da trilha **Logística & automação** do Hack Brasil 2026. O LastBite simula a redistribuição de excedentes alimentares, da avaliação de uma oferta à confirmação de recebimento.
 
+[Abrir a demo pública do LastBite](https://lastbite-roan.vercel.app)
+
 ## Executar localmente
 
 Use Node.js 24 e pnpm 11.20.0. Instale as dependências e inicie o servidor:
@@ -11,11 +13,11 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-Abra `http://localhost:3000` e navegue entre **Doador**, **Central logística** e **Recebimento**. Cadastre uma ou mais ofertas, selecione um lote na fila, confira o traçado e confirme a entrega. Escolha o cenário de registro incompleto para ver a recusa. Use **Reiniciar demonstração** para limpar o cenário da aba.
+Abra `http://localhost:3000` e escolha **Carregar cenário de demonstração** para criar quatro lotes. A **Central logística** mostra seis doadores e quatro pontos no mapa. Use **Otimizar fila por vencimento** para planejar as rotas, selecione um lote e confirme a entrega em **Recebimento**. No **Doador**, use o cenário de registro incompleto para ver a recusa. **Reiniciar demonstração** cria um cenário novo com os quatro lotes.
 
 A demo roda sem credenciais. Quando o OSRM falha ou passa de quatro segundos, a Central logística exibe uma estimativa local. O estado da simulação fica na página de cada jurado.
 
-Para gravar os eventos da demo no PostgreSQL, configure `DATABASE_URL` em um banco isolado e aplique a migração com `pnpm db:migrate` antes de ativar a variável na hospedagem. Para ativar a reformulação opcional da justificativa da triagem, configure `GEMINI_API_KEY` e `GEMINI_MODEL` no servidor.
+Para gravar os eventos da demo no PostgreSQL, configure `DATABASE_URL` em um banco isolado e aplique as migrações com `pnpm db:migrate` antes de ativar a variável na hospedagem. Para ativar a classificação estruturada opcional dos dois exemplos de triagem, configure `GEMINI_API_KEY` e `GEMINI_MODEL` no servidor.
 
 ## Publicar na Vercel
 

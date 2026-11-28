@@ -1,46 +1,46 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { donors, destinations } from "@/lib/demo";
 
-export default function RouteMap({ points }: { points: [number, number][] }) {
-  const canvas = useRef<HTMLCanvasElement>(null);
+export default function RouteMap({ points }: { points?: [number, number][] }) {
+  const element = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const element = canvas.current;
-    const context = element?.getContext("2d");
-    if (!element || !context || points.length < 2) return;
-    const { width, height } = element;
-    const lons = points.map(([lon]) => lon);
-    const lats = points.map(([, lat]) => lat);
-    const west = Math.min(...lons);
-    const south = Math.min(...lats);
-    const horizontal = Math.max(...lons) - west;
-    const vertical = Math.max(...lats) - south;
-    const scale = Math.min((width - 100) / Math.max(horizontal, 0.00001), (height - 90) / Math.max(vertical, 0.00001));
-    const project = ([lon, lat]: [number, number]): [number, number] => [
-      width / 2 + (lon - west - horizontal / 2) * scale,
-      height / 2 - (lat - south - vertical / 2) * scale,
-    ];
-    context.clearRect(0, 0, width, height);
-    context.beginPath();
-    const [start, ...rest] = points.map(project);
-    context.moveTo(...start);
-    for (const point of rest) context.lineTo(...point);
-    context.strokeStyle = "#047857";
-    context.lineWidth = 5;
-    context.lineJoin = "round";
-    context.stroke();
-    for (const [label, point] of [["Origem", start], ["Destino", rest[rest.length - 1]]] as const) {
-      context.beginPath();
-      context.arc(...point, 7, 0, 2 * Math.PI);
-      context.fillStyle = "#064e3b";
-      context.fill();
-      context.font = "bold 16px sans-serif";
-      context.textAlign = "center";
-      context.fillText(label, point[0], point[1] - 13);
-    }
+    const container = element.current;
+    if (!container) return;
+    let active = true;
+    let dispose: (() => void) | undefined;
+    void import("leaflet").then((L) => {
+      if (!active) return;
+      const map = L.map(container, { scrollWheelZoom: false, maxZoom: 17 });
+      dispose = () => map.remove();
+      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        maxZoom: 19,
+        attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+      }).addTo(map);
+      const bounds = L.latLngBounds([]);
+      for (const [locations, color] of [[donors, "#047857"], [destinations, "#b45309"]] as const) {
+        for (const location of locations) {
+          const [lon, lat] = location.coordinates;
+          const label = document.createElement("span");
+          label.textContent = location.name;
+          L.circleMarker([lat, lon], { radius: 7, color: "#fff", weight: 2, fillColor: color, fillOpacity: 1 })
+            .bindTooltip(label).addTo(map);
+          bounds.extend([lat, lon]);
+        }
+      }
+      if (points?.length) {
+        const line = L.polyline(points.map(([lon, lat]) => [lat, lon]), { color: "#047857", weight: 5 }).addTo(map);
+        map.fitBounds(line.getBounds(), { padding: [45, 45], maxZoom: 16 });
+      } else {
+        map.fitBounds(bounds, { padding: [30, 30] });
+      }
+    }).catch(() => { if (active) container.textContent = "Mapa indisponível. Consulte a lista de paradas."; });
+    return () => { active = false; dispose?.(); };
   }, [points]);
+
   return <figure>
-    <canvas ref={canvas} width={640} height={300} role="img" aria-label="Traçado da origem até o ponto de entrega" className="w-full max-w-2xl rounded-xl bg-emerald-50" />
-    <figcaption className="mt-1 text-sm">Traçado da rota entre os pontos sintéticos.</figcaption>
+    <div ref={element} role="region" aria-label="Mapa de doadores, destinos e rota" className="isolate h-80 w-full rounded-xl bg-emerald-50" />
+    <figcaption className="mt-2 text-sm">Verde indica doadores. Âmbar indica pontos de distribuição. Os locais são sintéticos.</figcaption>
   </figure>;
 }

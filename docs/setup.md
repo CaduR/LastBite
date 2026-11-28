@@ -1,5 +1,11 @@
 # Evidências do setup
 
+## Revisão pelo briefing
+
+- `pnpm check` passou com 13 testes e build de produção. A suíte cobre recusa, triagem Gemini simulada, fallback de roteamento, capacidade esgotada, consolidação e validade por lote.
+- As migrações Drizzle foram aplicadas a um PostgreSQL 17 descartável. O fluxo em Chromium carregou quatro lotes, exibiu dez marcadores no Leaflet, planejou as rotas e confirmou recebimento. A consulta no PostgreSQL confirmou a atualização de estoque. Uma sessão separada começou com cenário independente.
+- O provedor Gemini foi simulado na suíte. A demo também funciona sem credenciais.
+
 ## Validação do MVP
 
 - `pnpm check` terminou com sucesso com Webpack e Tailwind via PostCSS. O Turbopack falhou ao iniciar seu processo de CSS no ambiente Windows. A suíte passou com 10 testes, incluindo recusa, carga inválida, fallback e expiração.

@@ -2,9 +2,9 @@
 
 ## Estado atual
 
-O MVP tem páginas separadas em `/`, `/doador` e `/recebimento`. Cada aba pode cadastrar várias ofertas, selecionar lotes para roteamento e confirmar recebimentos individualmente. `POST /api/triage` usa dois resultados sintéticos predefinidos. `POST /api/routes` escolhe um ponto com capacidade, consulta OSRM com alternativa local e compara a previsão de entrega com a expiração do lote.
+O MVP tem páginas separadas em `/`, `/doador` e `/recebimento`. Cada aba pode carregar quatro lotes iniciais, cadastrar ofertas em seis doadores, visualizar quatro pontos no Leaflet e confirmar os lotes individualmente. A Central prioriza a fila pela expiração, separa a coleta expressa e tenta consolidar coletas compatíveis. `POST /api/routes` cruza distância e demanda restante, consulta OSRM com alternativa local e compara a previsão de entrega com a expiração de cada lote.
 
-O estado de navegação fica no armazenamento da aba. Com `DATABASE_URL` e o esquema migrado, o servidor grava ofertas, rotas, paradas e confirmações no PostgreSQL. Sem a variável, a demo funciona por aba. Os endpoints usam datas ISO em UTC. A estimativa local usa 25 km/h. A Central desenha o GeoJSON e lista as paradas.
+O estado de navegação fica no armazenamento da aba. Com `DATABASE_URL` e o esquema migrado, o servidor grava ofertas, rotas, paradas e confirmações no PostgreSQL. A reserva considera estoque e rotas anteriores, e o recebimento atualiza o estoque na mesma transação. Cada cenário usa reservas e estoque próprios. Sem a variável, a demo funciona por aba. Os endpoints usam datas ISO em UTC. A estimativa local usa 25 km/h.
 
 ## Arquitetura planejada do MVP
 
@@ -27,4 +27,4 @@ Supabase é o provedor planejado de PostgreSQL. O driver `pg` usa um pool por pr
 
 ## Decisões pendentes
 
-O Gemini é opcional e reformula a justificativa dos dois cenários fixos. O servidor conserva o resultado determinístico e o prazo do lote. A resposta ou falha é cacheada por cenário durante cinco minutos na instância. Credenciais e migração do banco hospedado, cota do Gemini e validação no ambiente publicado dependem da configuração da equipe.
+O Gemini pode classificar dois exemplos fixos com saída validada de elegibilidade, risco, janela e condições de transporte. O limite da janela vem do cenário determinístico e a recusa do exemplo impróprio prevalece. A resposta ou falha é cacheada por cenário durante cinco minutos na instância. Credenciais e migração do banco hospedado e cota do Gemini dependem da configuração da equipe.

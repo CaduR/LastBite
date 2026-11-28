@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState, useSyncExternalStore, type FormEvent } from "react";
-import { donor, examples, type Donation, type DonationInput } from "@/lib/demo";
+import { donationInput, donors, examples, type Donation, type DonationInput } from "@/lib/demo";
 import type { RouteEstimate } from "@/lib/osrm";
 import RouteMap from "./route-map";
 
@@ -15,7 +15,7 @@ type PlannedRoute = RouteEstimate & {
 const time = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" });
 const card = "space-y-4 rounded-2xl border border-emerald-950/15 bg-white p-6";
 const button = "rounded-lg bg-emerald-900 px-4 py-2 font-semibold text-white disabled:opacity-45";
-type Lot = Donation & { id: string; persistedId?: string; route?: PlannedRoute; delivered?: boolean };
+type Lot = Donation & { id: string; createdAt?: number; deliveredAt?: number; persistedId?: string; route?: PlannedRoute; delivered?: boolean };
 const storageKey = "lastbite:lots";
 const empty = "[]";
 function subscribe(listener: () => void) {
@@ -34,10 +34,31 @@ async function request<T>(path: string, body: unknown): Promise<T> {
   return data;
 }
 
+function register(input: DonationInput) {
+  return request<{ accepted: boolean; reason: string; expiresAt: string; persistedId?: string; risk: string; transport: string; minutes: number }>("/api/triage", input);
+}
+
+function toLot(input: DonationInput, result: Awaited<ReturnType<typeof register>>): Lot {
+  return { ...input, id: crypto.randomUUID(), createdAt: Date.now(), expiresAt: result.expiresAt, persistedId: result.persistedId };
+}
+
+function allocations(lots: Lot[], except: string) {
+  const totals: Record<string, number> = {};
+  for (const lot of lots) {
+    if (lot.id === except || !lot.route) continue;
+    const point = lot.route.destination;
+    totals[point] = (totals[point] ?? 0) + lot.portions;
+  }
+  return totals;
+}
+
 export default function Workspace({ panel }: { panel: "central" | "doador" | "recebimento" }) {
   const [example, setExample] = useState<DonationInput["example"]>("accepted");
   const [portions, setPortions] = useState(30);
   const [mode, setMode] = useState<DonationInput["delivery_mode"]>("municipal_pickup");
+  const [donorIndex, setDonorIndex] = useState(0);
+  const [description, setDescription] = useState("");
+  const [preparedAt, setPreparedAt] = useState("");
   const snapshot = useSyncExternalStore(subscribe, () => sessionStorage.getItem(storageKey) ?? empty, () => empty);
   const lots: Lot[] = JSON.parse(snapshot);
   const [selected, setSelected] = useState("");
@@ -45,6 +66,9 @@ export default function Workspace({ panel }: { panel: "central" | "doador" | "re
   const donation = visibleLots.find((lot) => lot.id === selected) ?? visibleLots[0];
   const route = donation?.route;
   const delivered = donation?.delivered;
+  const received = lots.filter((lot) => lot.delivered);
+  const receivedPortions = received.reduce((sum, lot) => sum + lot.portions, 0);
+  const elapsed = received.flatMap((lot) => lot.createdAt && lot.deliveredAt ? [(lot.deliveredAt - lot.createdAt) / 60_000] : []);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
 
@@ -59,19 +83,58 @@ export default function Workspace({ panel }: { panel: "central" | "doador" | "re
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     void run(async () => {
-      const input = { example, portions, delivery_mode: mode };
-      const result = await request<{ accepted: boolean; reason: string; expiresAt: string; persistedId?: string; explanation?: string }>("/api/triage", input);
+      const input = {
+        example, portions, delivery_mode: mode, donorIndex, scenarioId: lots[0]?.scenarioId ?? crypto.randomUUID(),
+        description: description.trim() || undefined,
+        preparedAt: preparedAt ? new Date(preparedAt).toISOString() : undefined,
+      };
+      const result = await register(input);
       if (result.accepted) {
-        saveLots([{ ...input, id: crypto.randomUUID(), expiresAt: result.expiresAt, persistedId: result.persistedId }, ...lots]);
+        saveLots([toLot(input, result), ...lots]);
       }
-      setMessage(`${result.accepted ? "Oferta aceita." : "Oferta recusada."} ${result.reason}${result.explanation ? ` Explicação gerada: ${result.explanation}` : ""}`);
+      setMessage(`${result.accepted ? `Oferta aceita. Janela simulada: ${result.minutes} min.` : "Oferta recusada."} Risco simulado: ${result.risk}. ${result.reason} ${result.transport}`);
+    });
+  }
+
+  function optimize() {
+    void run(async () => {
+      const pending = lots.filter((lot) => !lot.route).sort((a, b) => a.expiresAt.localeCompare(b.expiresAt));
+      let updated = lots;
+      let planned = 0;
+      for (const lot of pending) {
+        if (updated.find((item) => item.id === lot.id)?.route) continue;
+        const companion = lot.delivery_mode === "municipal_pickup" && lot.example !== "express"
+          ? updated.find((item) => item.id !== lot.id && examples[item.example].risk === "baixo" && !item.route && item.delivery_mode === "municipal_pickup" && item.portions + lot.portions <= 120)
+          : undefined;
+        try {
+          const payload = { ...lot, allocated: allocations(updated, lot.id) };
+          let group = [lot.id];
+          let route: PlannedRoute;
+          if (companion) {
+            try {
+              route = await request<PlannedRoute>("/api/routes", { ...payload, companions: [companion] });
+              group = [...group, companion.id];
+            } catch {
+              route = await request<PlannedRoute>("/api/routes", payload);
+            }
+          } else {
+            route = await request<PlannedRoute>("/api/routes", payload);
+          }
+          updated = updated.map((item) => group.includes(item.id) ? { ...item, route } : item);
+          saveLots(updated);
+          planned += group.length;
+        } catch {
+          // Keep infeasible lots available for review in the queue.
+        }
+      }
+      setMessage(`${planned} de ${pending.length} lotes receberam rota. Os restantes seguem na fila.`);
     });
   }
 
   function plan() {
     if (!donation) return;
     void run(async () => {
-      const planned = await request<PlannedRoute>("/api/routes", donation);
+      const planned = await request<PlannedRoute>("/api/routes", { ...donation, allocated: allocations(lots, donation.id) });
       saveLots(lots.map((lot) => lot.id === donation.id ? { ...lot, route: planned } : lot));
       setMessage("Rota planejada. Confirme a entrega no painel de recebimento.");
     });
@@ -95,8 +158,12 @@ export default function Workspace({ panel }: { panel: "central" | "doador" | "re
         <div className="grid gap-3 sm:grid-cols-3">
           <p className={card}><strong>{lots.filter((lot) => !lot.route).length}</strong> ofertas na fila</p>
           <p className={card}><strong>{lots.filter((lot) => lot.route && !lot.delivered).length}</strong> rotas aguardando recebimento</p>
-          <p className={card}><strong>{lots.reduce((total, lot) => total + (lot.delivered ? lot.portions : 0), 0)}</strong> porções recebidas</p>
+          <p className={card}><strong>{receivedPortions}</strong> porções recebidas</p>
         </div>
+        {panel === "central" && <p className="text-sm">
+          Impacto estimado da simulação: {(receivedPortions * 0.45).toFixed(1)} kg de alimentos, {(receivedPortions * 0.45 * 2.5).toFixed(1)} kg de CO₂e.
+          {elapsed.length > 0 && ` Tempo médio até o recebimento: ${Math.round(elapsed.reduce((sum, value) => sum + value, 0) / elapsed.length)} min.`}
+        </p>}
         <p role="status" className="min-h-6 font-medium">{busy ? "Processando…" : message}</p>
         <div className="space-y-4">
           {panel !== "doador" && visibleLots.length > 0 && <label className="grid max-w-md gap-1">Selecionar lote
@@ -106,14 +173,31 @@ export default function Workspace({ panel }: { panel: "central" | "doador" | "re
           </label>}
           {panel === "doador" && <section className={card}>
             <h2 className="text-xl font-bold">Doador</h2>
-            <p>{donor.name}</p>
             <form onSubmit={submit} className="space-y-4">
               <fieldset disabled={busy} className="grid gap-3">
-                <label className="grid gap-1">Cenário sintético
-                  <select className="rounded border p-2" value={example} onChange={(e) => setExample(e.target.value === "accepted" ? "accepted" : "rejected")}>
-                    <option value="accepted">{examples.accepted.label}</option>
-                    <option value="rejected">{examples.rejected.label}</option>
+                <label className="grid gap-1">Estabelecimento doador
+                  <select className="rounded border p-2" value={donorIndex} onChange={(event) => setDonorIndex(Number(event.target.value))}>
+                    {donors.map((item, index) => <option key={item.name} value={index}>{item.name}</option>)}
                   </select>
+                </label>
+                <label className="grid gap-1">Cenário sintético
+                  <select className="rounded border p-2" value={example} onChange={(e) => {
+                    const selected = donationInput.shape.example.safeParse(e.target.value);
+                    if (selected.success) setExample(selected.data);
+                  }}>
+                    {Object.entries(examples).map(([value, fixture]) => <option key={value} value={value}>{fixture.label}</option>)}
+                  </select>
+                </label>
+                <div className="flex flex-wrap gap-2">
+                  <button type="button" className="rounded border px-3 py-1" onClick={() => { setExample("accepted"); setDescription("30 marmitas lacradas de uma cozinha fictícia."); setPortions(30); setPreparedAt(""); }}>Preencher exemplo elegível</button>
+                  <button type="button" className="rounded border px-3 py-1" onClick={() => { setExample("rejected"); setDescription("Refeição fictícia sem registro de preparo."); setPortions(20); setPreparedAt(""); }}>Preencher exemplo impróprio</button>
+                </div>
+                <label className="grid gap-1">Descrição fictícia do lote
+                  <input className="rounded border p-2" value={description} maxLength={160} onChange={(event) => setDescription(event.target.value)} />
+                </label>
+                <label className="grid gap-1">Preparo no horário local
+                  <input className="rounded border p-2" type="datetime-local" value={preparedAt} onChange={(event) => setPreparedAt(event.target.value)} />
+                  <span className="text-sm">Sem horário informado, a simulação usa o momento do cadastro.</span>
                 </label>
                 <label className="grid gap-1">Porções
                   <input className="rounded border p-2" required type="number" min={1} max={120} value={portions || ""} onChange={(e) => setPortions(Number(e.target.value))} />
@@ -131,13 +215,15 @@ export default function Workspace({ panel }: { panel: "central" | "doador" | "re
           </section>}
           {panel === "central" && <section className={card}>
             <h2 className="text-xl font-bold">Central logística</h2>
+            <RouteMap points={route?.geometry.coordinates} />
+            <button className={button} disabled={busy || !lots.some((lot) => !lot.route)} onClick={optimize}>Otimizar fila por vencimento</button>
             <p>{donation ? `${donation.portions} porções · validade simulada até ${time.format(new Date(donation.expiresAt))}` : "Aguardando uma oferta aceita."}</p>
-            <button className={button} disabled={!donation || busy || delivered} onClick={plan}>Planejar rota</button>
+            <button className={button} disabled={!donation || busy || Boolean(route)} onClick={plan}>Planejar rota</button>
             {route && <>
-              <p>{(route.distance / 1000).toFixed(1)} km · {route.estimated ? "Estimativa em linha reta" : "Trajeto OSRM"}</p>
-              <RouteMap points={route.geometry.coordinates} />
+              <p>{(route.distance / 1000).toFixed(1)} km · {Math.ceil(route.duration / 60)} min de deslocamento · {route.estimated ? "Estimativa em linha reta" : "Trajeto OSRM"}</p>
+              <p>Entrega prevista às {time.format(new Date(route.dropoffAt))}, dentro da janela do lote.</p>
               <ol className="list-decimal space-y-1 pl-5">
-                {route.stops.map((stop) => <li key={stop.action}>{stop.action === "pickup" ? "Coleta" : "Entrega"} · {stop.name}</li>)}
+                {route.stops.map((stop, index) => <li key={index}>{stop.action === "pickup" ? "Coleta" : "Entrega"} · {stop.name}</li>)}
               </ol>
               <Link href="/recebimento" className="underline">Abrir painel de recebimento</Link>
             </>}
@@ -145,6 +231,12 @@ export default function Workspace({ panel }: { panel: "central" | "doador" | "re
           </section>}
           {panel === "recebimento" && <section className={card}>
             <h2 className="text-xl font-bold">Recebimento</h2>
+            {received.length > 0 && <ul className="space-y-1" aria-label="Estoque recebido na simulação">
+              {Object.entries(received.reduce<Record<string, number>>((stock, lot) => {
+                if (lot.route) stock[lot.route.destination] = (stock[lot.route.destination] ?? 0) + lot.portions;
+                return stock;
+              }, {})).map(([point, stock]) => <li key={point}>{point} · {stock} porções recebidas</li>)}
+            </ul>}
             <p>{route ? `${route.destination} · previsão às ${time.format(new Date(route.dropoffAt))}` : "Aguardando uma rota planejada."}</p>
             <button className={button} disabled={!route || delivered || busy} onClick={() => {
               if (!route || !donation) return;
@@ -154,7 +246,7 @@ export default function Workspace({ panel }: { panel: "central" | "doador" | "re
               }
               void run(async () => {
                 if (donation.persistedId) await request("/api/receipts", { persistedId: donation.persistedId });
-                saveLots(lots.map((lot) => lot.id === donation.id ? { ...lot, delivered: true } : lot));
+                saveLots(lots.map((lot) => lot.id === donation.id ? { ...lot, delivered: true, deliveredAt: Date.now() } : lot));
                 setMessage("Recebimento simulado confirmado.");
               });
             }}>{delivered ? "Recebimento confirmado" : "Confirmar recebimento"}</button>
@@ -162,11 +254,33 @@ export default function Workspace({ panel }: { panel: "central" | "doador" | "re
         </div>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-sm">As classificações e os prazos são fictícios. Os dados ficam nesta aba.</p>
-          <button type="button" disabled={busy || !lots.length} className="rounded-lg border border-emerald-900 px-3 py-2 disabled:opacity-45" onClick={() => {
-            saveLots([]);
-            setSelected("");
-            setMessage("Cenário reiniciado.");
-          }}>Reiniciar demonstração</button>
+          {lots[0]?.persistedId && lots[0].scenarioId && <button type="button" disabled={busy} className="underline" onClick={() => {
+            void run(async () => {
+              const response = await fetch(`/api/routes?scenario=${lots[0].scenarioId}`, { cache: "no-store" });
+              if (!response.ok) throw new Error("Não foi possível consultar o cenário no banco.");
+              const restored: Lot[] = await response.json();
+              saveLots(restored.map((record) => ({
+                ...record,
+                id: lots.find((lot) => lot.persistedId === record.persistedId)?.id ?? record.id,
+              })));
+              setMessage("Cenário atualizado do banco.");
+            });
+          }}>Atualizar do banco</button>}
+          <button type="button" disabled={busy} className="rounded-lg border border-emerald-900 px-3 py-2 disabled:opacity-45" onClick={() => {
+            void run(async () => {
+              const scenarioId = crypto.randomUUID();
+              const fixtures = (["express", "bakery", "produce", "bakery"] as const).map((fixture, index) => ({
+                example: fixture, portions: [30, 45, 70, 90][index], delivery_mode: "municipal_pickup", donorIndex: index, scenarioId,
+              } as const));
+              const restored = (await Promise.all(fixtures.map(async (input) => {
+                const result = await register(input);
+                return result.accepted ? toLot(input, result) : undefined;
+              }))).filter((lot) => lot !== undefined);
+              saveLots(restored);
+              setSelected("");
+              setMessage(`Cenário reiniciado com ${restored.length} lotes sintéticos aceitos.`);
+            });
+          }}>{lots.length ? "Reiniciar demonstração" : "Carregar cenário de demonstração"}</button>
         </div>
       </div>
     </main>

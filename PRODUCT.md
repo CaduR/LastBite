@@ -72,7 +72,7 @@ Todos os nomes, quantidades, endereços, coordenadas e contatos da demo são fic
 
 ## Recorte para submissão
 
-A demo cobre vários lotes com dois cenários fixos, três painéis, traçado da rota e confirmação simulada. A fila visível fica na aba de cada jurado. O servidor pode gravar eventos no PostgreSQL e usar o Gemini para reformular a justificativa da triagem. O mapa exibe o traçado sem mapa-base. O roteiro e os passos manuais estão em `docs/submissao.md`.
+A demo cobre vários lotes, três painéis, mapa Leaflet, otimização da fila e confirmação de recebimento. O cenário inicial tem seis doadores, quatro pontos e quatro lotes. O servidor pode gravar eventos no PostgreSQL e usar Gemini para classificar os dois exemplos de triagem com fallback determinístico. O roteiro e os passos manuais estão em `docs/submissao.md`.
 
 ## Manutenção
 

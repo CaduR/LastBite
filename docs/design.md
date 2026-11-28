@@ -4,7 +4,7 @@
 
 Demo operacional em português, com foco em leitura rápida pelos jurados: mapa e indicadores logísticos no dashboard; perfis de doador, central e ponto de distribuição; status de ofertas, paradas e prazos apresentados junto de texto explicativo. Interface limpa e responsiva, com destaque para prazo e estado sem depender apenas de cor.
 
-Isso é uma direção reversível derivada da arquitetura proposta, não um catálogo de telas implementado. A UI atual é somente uma página mínima em português que identifica o projeto e avisa que os fluxos vêm depois.
+A navegação mantém as três áreas visíveis. A Central reúne indicadores, lotes e mapa Leaflet. O Doador traz exemplos preenchíveis e o Recebimento mostra chegadas e estoque confirmado.
 
 ## Acessibilidade
 

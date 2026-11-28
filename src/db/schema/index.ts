@@ -13,11 +13,16 @@ export const organizations = pgTable("organizations", {
   longitude: real().notNull(),
   latitude: real().notNull(),
   capacityOrDemand: integer("capacity_or_demand").notNull(),
-}, (table) => [check("positive_capacity", sql`${table.capacityOrDemand} >= 0`)]);
+  stock: integer().notNull().default(0),
+}, (table) => [
+  check("positive_capacity", sql`${table.capacityOrDemand} >= 0`),
+  check("nonnegative_stock", sql`${table.stock} >= 0`),
+]);
 
 export const donations = pgTable("donations", {
   id: uuid().defaultRandom().primaryKey(),
   donorId: uuid("donor_id").notNull().references(() => organizations.id),
+  scenarioId: uuid("scenario_id"),
   description: text().notNull(),
   portions: integer().notNull(),
   deliveryMode: deliveryMode("delivery_mode").notNull(),
@@ -28,6 +33,7 @@ export const donations = pgTable("donations", {
 }, (table) => [
   check("positive_portions", sql`${table.portions} > 0`),
   index("donations_status_expiry_idx").on(table.status, table.expiresAt),
+  index("donations_scenario_created_idx").on(table.scenarioId, table.createdAt),
 ]);
 
 export const routes = pgTable("routes", {
@@ -51,4 +57,6 @@ export const routeStops = pgTable("route_stops", {
 }, (table) => [
   unique().on(table.routeId, table.position),
   unique().on(table.routeId, table.donationId, table.action),
+  index("route_stops_donation_action_idx").on(table.donationId, table.action),
+  index("route_stops_organization_action_idx").on(table.organizationId, table.action),
 ]);
