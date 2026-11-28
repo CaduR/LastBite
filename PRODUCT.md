@@ -11,6 +11,8 @@ Estabelecimentos geram excedentes perecíveis enquanto cozinhas comunitárias, a
 - **Ponto de distribuição:** acompanha paradas e registra o recebimento demonstrativo.
 - **Jurado:** navega pela demo sem login bloqueante e pode alternar perfis de demonstração.
 
+A apresentação pública pode introduzir o contexto do desperdício alimentar com fontes oficiais, deixando claro que estatísticas globais/nacionais não são resultados medidos pela simulação.
+
 Todos os nomes, quantidades, endereços, coordenadas e contatos da demo são fictícios. A aplicação não deve receber dados reais de beneficiários.
 
 ## Fluxos iniciais

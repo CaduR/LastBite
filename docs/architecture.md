@@ -2,7 +2,9 @@
 
 ## Estado atual
 
-O MVP tem páginas separadas em `/`, `/doador` e `/recebimento`. Cada aba pode carregar quatro lotes iniciais, cadastrar ofertas em seis doadores, visualizar quatro pontos no Leaflet e confirmar os lotes individualmente. A Central prioriza a fila pela expiração, separa a coleta expressa e tenta consolidar coletas compatíveis. `POST /api/routes` cruza distância e demanda restante, consulta OSRM com alternativa local e compara a previsão de entrega com a expiração de cada lote.
+O MVP tem páginas separadas em `/` (landing), `/central`, `/doador` e `/recebimento`. Cada aba pode carregar quatro lotes iniciais, cadastrar ofertas em seis doadores, visualizar quatro pontos no Leaflet e confirmar os lotes individualmente. A Central prioriza a fila pela expiração, separa a coleta expressa e tenta consolidar coletas compatíveis. `POST /api/routes` cruza distância e demanda restante, consulta OSRM com alternativa local e compara a previsão de entrega com a expiração de cada lote.
+
+A entrada pública inclui landing page e seleção de perfil (`/acesso`); o jurado pode abrir a Central sem cadastro. Empresa doadora e ONG/ponto de distribuição acessam os painéis sintéticos de `/doador` e `/recebimento`. Não há contas persistentes nem autenticação real nesta versão.
 
 O estado de navegação fica no armazenamento da aba. Com `DATABASE_URL` e o esquema migrado, o servidor grava ofertas, rotas, paradas e confirmações no PostgreSQL. A reserva considera estoque e rotas anteriores, e o recebimento atualiza o estoque na mesma transação. Cada cenário usa reservas e estoque próprios. Sem a variável, a demo funciona por aba. Os endpoints usam datas ISO em UTC. A estimativa local usa 25 km/h.
 
@@ -23,7 +25,7 @@ Fluxo planejado: doador → validação de entrada e triagem demonstrativa → l
 
 ## Persistência e confiança
 
-Supabase é o provedor planejado de PostgreSQL. O driver `pg` usa um pool por processo com até cinco conexões, criado sob demanda. O schema tem quatro tabelas e a migração fica em `drizzle/`. Use um banco de demonstração isolado. A fila da interface é própria da aba e não carrega registros criados em outra sessão. O identificador aleatório do lote dá acesso às ações sobre aquele lote sintético.
+Supabase é o provedor PostgreSQL da demo. O driver `pg` usa um pool por processo com até cinco conexões, criado sob demanda, e valida TLS com a CA raiz do Supabase (`DATABASE_SSL_CA_BASE64`). O schema tem quatro tabelas e as migrações ficam em `drizzle/`. A fila da interface é própria da aba e não carrega registros criados em outra sessão. O identificador aleatório do lote dá acesso às ações sobre aquele lote sintético.
 
 ## Decisões pendentes
 

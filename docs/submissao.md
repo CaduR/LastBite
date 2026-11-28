@@ -8,6 +8,8 @@
 
 O LastBite simula a redistribuição de excedentes alimentares entre doadores e pontos de distribuição. A demonstração classifica uma oferta fictícia, encontra um destino com capacidade, calcula a rota dentro do prazo do lote e registra o recebimento. Se o serviço de rotas estiver indisponível, o fluxo continua com uma estimativa local identificada na tela.
 
+O contexto público é a estratégia brasileira de redução de perdas e desperdício de alimentos, que inclui redistribuição e articulação de bancos e redes de alimentos. O MDS cita o relatório do PNUMA segundo o qual serviços de alimentação responderam por 28% do desperdício global em 2022. Esse dado é contexto internacional, não resultado medido pelo LastBite. Fonte: [MDS — Redução de Perdas e Desperdício de Alimentos](https://www.gov.br/mds/pt-br/acoes-e-programas/promocao-da-alimentacao-adequada-e-saudavel/reducao-de-perdas-e-desperdicio-de-alimentos).
+
 ## Roteiro de vídeo
 
 - **0:00–0:25** — Apresentar o desafio de organizar a entrega de excedentes dentro de uma janela de tempo.

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState, useSyncExternalStore, type FormEvent } from "react";
-import { donationInput, donors, examples, type Donation, type DonationInput } from "@/lib/demo";
+import { destinations, donationInput, donors, examples, type Donation, type DonationInput } from "@/lib/demo";
 import type { RouteEstimate } from "@/lib/osrm";
 import RouteMap from "./route-map";
 
@@ -150,7 +150,8 @@ export default function Workspace({ panel }: { panel: "central" | "doador" | "re
           <p className="mt-3 text-xl">Redistribuição de excedentes alimentares</p>
           <p className="mt-2 text-emerald-200">Simulação com dados fictícios para o Hack Brasil.</p>
           <nav aria-label="Áreas do LastBite" className="mt-6 flex flex-wrap gap-3">
-            {([["central", "/", "Central logística"], ["doador", "/doador", "Doador"], ["recebimento", "/recebimento", "Recebimento"]] as const).map(([id, href, title]) => (
+            <Link href="/" className="rounded-lg border border-white/50 px-4 py-2">Início</Link>
+            {([["central", "/central", "Central logística"], ["doador", "/doador", "Empresa doadora"], ["recebimento", "/recebimento", "ONG / recebimento"]] as const).map(([id, href, title]) => (
               <Link key={id} href={href} aria-current={panel === id ? "page" : undefined} className={panel === id ? "rounded-lg bg-white px-4 py-2 font-bold text-emerald-950" : "rounded-lg border border-white/50 px-4 py-2"}>{title}</Link>
             ))}
           </nav>
@@ -167,6 +168,13 @@ export default function Workspace({ panel }: { panel: "central" | "doador" | "re
           {elapsed.length > 0 && ` Tempo médio até o recebimento: ${Math.round(elapsed.reduce((sum, value) => sum + value, 0) / elapsed.length)} min.`}
         </p>}
         <p role="status" className="min-h-6 font-medium">{busy ? "Processando…" : message}</p>
+        {panel === "central" && <div className="grid gap-4 lg:grid-cols-[1.35fr_.8fr]">
+          <section className={`${card} !space-y-3`} aria-labelledby="queue-title">
+            <div className="flex flex-wrap items-end justify-between gap-2"><div><p className="eyebrow !mb-2">OPERAÇÃO DE HOJE</p><h2 id="queue-title" className="text-xl font-bold">Fila de ofertas</h2></div><span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold">{lots.filter((lot) => !lot.delivered).length} em acompanhamento</span></div>
+            {lots.length === 0 ? <div className="rounded-xl border border-dashed border-emerald-900/20 px-5 py-7 text-center"><p className="font-semibold">Sua fila começa com uma oferta.</p><p className="mt-1 text-sm text-emerald-950/60">Carregue o cenário fictício para explorar coleta, rota e recebimento.</p><Link href="/doador" className="mt-4 inline-block font-bold text-emerald-800 underline underline-offset-4">Registrar uma oferta →</Link></div> : <ul className="divide-y divide-emerald-950/10">{lots.map((lot, index) => <li key={lot.id}><button type="button" disabled={busy} onClick={() => setSelected(lot.id)} className={`flex w-full items-center gap-3 rounded-lg px-2 py-3 text-left hover:bg-emerald-50 ${selected === lot.id ? "bg-emerald-50" : "bg-transparent"}`}><span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-lime-100 text-sm font-bold text-emerald-900">{String(index + 1).padStart(2, "0")}</span><span className="min-w-0 flex-1"><strong className="block truncate text-sm">{donors[lot.donorIndex ?? 0]?.name ?? "Doador sintético"}</strong><span className="text-xs text-emerald-950/60">{lot.portions} porções · vence às {time.format(new Date(lot.expiresAt))}</span></span><span className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${lot.delivered ? "bg-sky-100 text-sky-800" : lot.route ? "bg-amber-100 text-amber-900" : "bg-emerald-100 text-emerald-900"}`}>{lot.delivered ? "RECEBIDO" : lot.route ? "EM ROTA" : "NA FILA"}</span></button></li>)}</ul>}
+          </section>
+          <section className={`${card} !space-y-4`} aria-labelledby="destinations-title"><div><p className="eyebrow !mb-2">CAPACIDADE SINTÉTICA</p><h2 id="destinations-title" className="text-xl font-bold">Pontos de distribuição</h2></div>{destinations.map((point) => { const assigned = lots.filter((lot) => lot.route?.destination === point.name).reduce((sum, lot) => sum + lot.portions, 0); const remaining = Math.max(0, point.demand - assigned); const percent = Math.min(100, Math.round(assigned / Math.max(1, point.demand) * 100)); return <div key={point.name}><div className="flex justify-between gap-3 text-xs"><span className="truncate font-semibold">{point.name}</span><span className="shrink-0 text-emerald-950/60">{remaining} vagas</span></div><div className="mt-2 h-1.5 overflow-hidden rounded-full bg-emerald-950/10"><div className="h-full rounded-full bg-emerald-800" style={{ width: `${percent}%` }} /></div></div>; })}<p className="text-[11px] text-emerald-950/55">Demanda e capacidade são fictícias para esta simulação.</p></section>
+        </div>}
         <div className="space-y-4">
           {panel !== "doador" && visibleLots.length > 0 && <label className="grid max-w-md gap-1">Selecionar lote
             <select className="rounded border bg-white p-2" value={donation?.id ?? ""} disabled={busy} onChange={(event) => setSelected(event.target.value)}>
@@ -213,7 +221,7 @@ export default function Workspace({ panel }: { panel: "central" | "doador" | "re
                 <button className={button}>Avaliar oferta</button>
               </fieldset>
             </form>
-            <Link href="/" className="underline">Abrir fila da Central logística</Link>
+            <Link href="/central" className="underline">Abrir fila da Central logística</Link>
           </section>}
           {panel === "central" && <section className={card}>
             <h2 className="text-xl font-bold">Central logística</h2>

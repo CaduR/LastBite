@@ -1,4 +1,14 @@
-# Evidências do setup
+# Evidências e estado atual do setup
+
+## Estado atualizado em 28/11/2026
+
+- O responsável pelo projeto executou `scripts/connect-supabase.ps1`; o log local registrou `migrations applied successfully` no Supabase.
+- A conexão usa `certs/supabase-prod-ca-2021.crt`, certificado conferido como `Supabase Root 2021 CA`, com validação TLS ativa.
+- A configuração da URL de produção, CA e novo deploy na Vercel ainda precisa ser confirmada pela saída final do script e pelo smoke test anônimo dos endpoints. Não assumir persistência de produção até esse gate passar.
+- A interface agora tem landing em `/`, escolha de perfil em `/acesso` e painéis em `/central`, `/doador` e `/recebimento`. A entrada do jurado continua sem login; não há autenticação persistente nem contas reais.
+- A landing cita a página do MDS e informa separadamente que o dado de 28% é global, atribuído ao PNUMA pelo MDS, e não um indicador medido pela simulação.
+
+As seções abaixo registram evidências históricas do bootstrap e devem ser lidas como registros da data indicada, não como estado atual quando divergirem desta seção.
 
 ## Revisão pelo briefing
 

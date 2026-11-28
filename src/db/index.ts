@@ -1,4 +1,6 @@
 import "server-only";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 import { getDatabaseUrl } from "@/lib/env";
@@ -13,6 +15,12 @@ export function getDb() {
   if (!client) {
     client = new Pool({
       connectionString: getDatabaseUrl(),
+      ssl: {
+        ca: process.env.DATABASE_SSL_CA_BASE64
+          ? Buffer.from(process.env.DATABASE_SSL_CA_BASE64, "base64").toString("utf8")
+          : readFileSync(join(process.cwd(), "certs", "supabase-prod-ca-2021.crt"), "utf8"),
+        rejectUnauthorized: true,
+      },
       max: 5,
       connectionTimeoutMillis: 5_000,
       idleTimeoutMillis: 30_000,
