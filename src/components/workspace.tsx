@@ -18,6 +18,7 @@ const button = "rounded-lg bg-emerald-900 px-4 py-2 font-semibold text-white dis
 type Lot = Donation & { id: string; createdAt?: number; deliveredAt?: number; persistedId?: string; route?: PlannedRoute; delivered?: boolean };
 const storageKey = "lastbite:lots";
 const empty = "[]";
+const subscribeToHydration = () => () => {};
 function subscribe(listener: () => void) {
   window.addEventListener(storageKey, listener);
   return () => window.removeEventListener(storageKey, listener);
@@ -53,6 +54,7 @@ function allocations(lots: Lot[], except: string) {
 }
 
 export default function Workspace({ panel }: { panel: "central" | "doador" | "recebimento" }) {
+  const ready = useSyncExternalStore(subscribeToHydration, () => true, () => false);
   const [example, setExample] = useState<DonationInput["example"]>("accepted");
   const [portions, setPortions] = useState(30);
   const [mode, setMode] = useState<DonationInput["delivery_mode"]>("municipal_pickup");
@@ -174,7 +176,7 @@ export default function Workspace({ panel }: { panel: "central" | "doador" | "re
           {panel === "doador" && <section className={card}>
             <h2 className="text-xl font-bold">Doador</h2>
             <form onSubmit={submit} className="space-y-4">
-              <fieldset disabled={busy} className="grid gap-3">
+              <fieldset disabled={!ready || busy} className="grid gap-3">
                 <label className="grid gap-1">Estabelecimento doador
                   <select className="rounded border p-2" value={donorIndex} onChange={(event) => setDonorIndex(Number(event.target.value))}>
                     {donors.map((item, index) => <option key={item.name} value={index}>{item.name}</option>)}
@@ -266,7 +268,7 @@ export default function Workspace({ panel }: { panel: "central" | "doador" | "re
               setMessage("Cenário atualizado do banco.");
             });
           }}>Atualizar do banco</button>}
-          <button type="button" disabled={busy} className="rounded-lg border border-emerald-900 px-3 py-2 disabled:opacity-45" onClick={() => {
+          <button type="button" disabled={!ready || busy} className="rounded-lg border border-emerald-900 px-3 py-2 disabled:opacity-45" onClick={() => {
             void run(async () => {
               const scenarioId = crypto.randomUUID();
               const fixtures = (["express", "bakery", "produce", "bakery"] as const).map((fixture, index) => ({
