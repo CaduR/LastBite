@@ -12,6 +12,7 @@ export const donationInput = z.object({
   example: z.enum(["accepted", "rejected", "express", "bakery", "produce"]),
   portions: z.number().int().min(1).max(120),
   delivery_mode: z.enum(["municipal_pickup", "self_delivery"]),
+  preferredDestination: z.number().int().min(0).max(3).optional(),
   donorIndex: z.number().int().min(0).max(5).optional(),
   scenarioId: z.uuid().optional(),
   description: z.string().trim().min(1).max(160).optional(),

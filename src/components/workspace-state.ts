@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { donors, type Donation, type DonationInput } from "@/lib/demo";
 import type { RouteEstimate } from "@/lib/osrm";
 
@@ -120,12 +120,20 @@ export function lotOrigin(lot: Lot) {
   return donors[lot.donorIndex ?? 0]?.name ?? "Doador fictício";
 }
 
-export function lotStatus(lot: Lot, now: number) {
-  if (lot.delivered) return "Recebido";
-  if (isExpired(lot, now)) return "Expirado";
-  return lot.route ? "A caminho" : "Aguardando rota";
-}
-
 export function minutesLeft(deadline: string, reference: number) {
   return Math.ceil((Date.parse(deadline) - reference) / 60_000);
+}
+
+export function useClock() {
+  const [now, setNow] = useState(0);
+  useEffect(() => {
+    const update = () => setNow(Date.now());
+    const initial = window.setTimeout(update, 0);
+    const timer = window.setInterval(update, 15_000);
+    return () => {
+      window.clearTimeout(initial);
+      window.clearInterval(timer);
+    };
+  }, []);
+  return now;
 }

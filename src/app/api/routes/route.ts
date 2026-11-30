@@ -61,7 +61,11 @@ export async function POST(request: Request) {
   const lastOrigin = via[via.length - 1] ?? origin;
   const available = (point: typeof destinations[number]) =>
     point.demand - (scenario ? 0 : (input.allocated?.[point.name] ?? 0));
+  const preferred = lots.every((lot) => lot.preferredDestination === input.preferredDestination)
+    ? destinations[input.preferredDestination ?? -1]
+    : undefined;
   const candidates = destinations.filter((point) => available(point) >= portions).sort((a, b) =>
+    Number(b === preferred) - Number(a === preferred) ||
     estimateRoute(lastOrigin, a.coordinates).distance - estimateRoute(lastOrigin, b.coordinates).distance || available(b) - available(a)
   );
   if (!candidates.length) return error("Nenhum ponto tem capacidade para os lotes.");

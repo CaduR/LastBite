@@ -1,11 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
+import { useRef, useState, useSyncExternalStore, type FormEvent } from "react";
+import { transportLotId } from "@/lib/transport";
 import { donationInput, examples, type DonationInput } from "@/lib/demo";
 import {
   type PlannedRoute,
   useLots,
+  useClock,
   saveLots,
   activeScenario,
   saveScenario,
@@ -19,7 +21,16 @@ import {
 } from "./workspace-state";
 import { DonorFormSection } from "./donor-section";
 import { CentralSections } from "./central-section";
+import { WeeklySection } from "./weekly-section";
+import { TransportSection } from "./transport-section";
+import { DispatchAlerts } from "./dispatch-alerts";
+import { assignmentFor, useAssignments } from "./transport-state";
 import { ReceiptSection } from "./receipt-section";
+
+function subscribeLotLink(listener: () => void) {
+  window.addEventListener("hashchange", listener);
+  return () => window.removeEventListener("hashchange", listener);
+}
 
 const panelMetadata = {
   central: {
@@ -30,13 +41,14 @@ const panelMetadata = {
     title: "Registro de excedente alimentar",
     description: "Cadastre uma oferta fictícia e consulte a janela estimada e a orientação de transporte.",
   },
+  transporte: { title: "Transporte", description: "Assuma rotas municipais e registre cada coleta da simulação." },
   recebimento: {
     title: "Ponto de recebimento e controle de estoque",
     description: "Acompanhe remessas a caminho e registre o descarregamento no destino comunitário.",
   },
 } as const;
 
-export default function Workspace({ panel }: { panel: "central" | "doador" | "recebimento" }) {
+export default function Workspace({ panel }: { panel: "central" | "doador" | "transporte" | "recebimento" }) {
   const ready = useSyncExternalStore(subscribeToHydration, () => true, () => false);
   const [example, setExample] = useState<DonationInput["example"]>("accepted");
   const [portions, setPortions] = useState(30);
@@ -45,19 +57,11 @@ export default function Workspace({ panel }: { panel: "central" | "doador" | "re
   const [description, setDescription] = useState("");
   const [preparedAt, setPreparedAt] = useState("");
   const lots = useLots();
-  const [now, setNow] = useState(0);
+  const assignments = useAssignments();
+  const now = useClock();
   const [scenarioCode, setScenarioCode] = useState("");
-  useEffect(() => {
-    const update = () => setNow(Date.now());
-    const initial = window.setTimeout(update, 0);
-    const timer = window.setInterval(update, 15_000);
-    return () => {
-      window.clearTimeout(initial);
-      window.clearInterval(timer);
-    };
-  }, []);
   const [selected, setSelected] = useState("");
-  const linkedLot = useSyncExternalStore(subscribeToHydration, () => window.location.hash.replace(/^#lote-/, ""), () => "");
+  const linkedLot = useSyncExternalStore(subscribeLotLink, () => window.location.hash.replace(/^#lote-/, ""), () => "");
 
   const visibleLots = panel === "recebimento" ? lots.filter((lot) => lot.route) : lots;
   const pending = lots.filter((lot) => !lot.route && !isExpired(lot, now))
@@ -75,7 +79,8 @@ export default function Workspace({ panel }: { panel: "central" | "doador" | "re
   const [triage, setTriage] = useState<{ result: Awaited<ReturnType<typeof registerDonation>>; lotId?: string }>();
   const [failures, setFailures] = useState<Record<string, string>>({});
   const resetDialog = useRef<HTMLDialogElement>(null);
-  const busy = Boolean(progress);
+  const [weeklyBusy, setWeeklyBusy] = useState(false);
+  const busy = Boolean(progress) || weeklyBusy;
   const [message, setMessage] = useState("");
 
   async function run(label: string, action: () => Promise<void>, area: "task" | "route" | "scenario" = "task") {
@@ -221,6 +226,7 @@ export default function Workspace({ panel }: { panel: "central" | "doador" | "re
           <nav className="workspace-nav-tabs" aria-label="Navegação de áreas">
             <Link href="/doador" aria-current={panel === "doador" ? "page" : undefined} className="workspace-tab">Doador</Link>
             <Link href="/central" aria-current={panel === "central" ? "page" : undefined} className="workspace-tab">Central</Link>
+            <Link href="/transporte" aria-current={panel === "transporte" ? "page" : undefined} className="workspace-tab">Transporte</Link>
             <Link href="/recebimento" aria-current={panel === "recebimento" ? "page" : undefined} className="workspace-tab">Recebimento</Link>
           </nav>
           <a className="workspace-tab workspace-scenario-link" href="#cenario">Cenário</a>
@@ -236,6 +242,7 @@ export default function Workspace({ panel }: { panel: "central" | "doador" | "re
 
         {panel === "central" && (
           <>
+            <DispatchAlerts lots={lots} now={now} onSelect={setSelected} />
             <CentralSections
               lots={lots} donation={donation} onSelect={setSelected} ready={ready} busy={busy} now={now}
               progress={taskProgress} message={taskMessage} failures={failures}
@@ -245,7 +252,7 @@ export default function Workspace({ panel }: { panel: "central" | "doador" | "re
             {lots.length > 0 && (
               <dl className="metrics-strip" aria-label="Indicadores operacionais">
                 <div className="metric-box"><dt>Ofertas aguardando rota</dt><dd>{pending.length}</dd></div>
-                <div className="metric-box"><dt>Entregas a caminho</dt><dd>{lots.filter((lot) => lot.route && !lot.delivered && !isExpired(lot, now)).length}</dd></div>
+                <div className="metric-box"><dt>Entregas a caminho</dt><dd>{lots.filter((lot) => lot.route && !lot.delivered && !isExpired(lot, now) && (lot.delivery_mode === "self_delivery" || assignmentFor(assignments, lot)?.picked.includes(transportLotId(lot)))).length}</dd></div>
                 <div className="metric-box"><dt>Porções recebidas</dt><dd>{receivedPortions}</dd></div>
               </dl>
             )}
@@ -270,12 +277,17 @@ export default function Workspace({ panel }: { panel: "central" | "doador" | "re
           />
         )}
 
+        {panel === "doador" && <WeeklySection lots={lots} now={now} disabled={busy} onBusy={setWeeklyBusy} />}
+
+        {panel === "transporte" && <TransportSection lots={lots} now={now} />}
+
         {panel === "recebimento" && (
           <ReceiptSection
             received={received} lots={visibleLots} donation={donation} onSelect={setSelected}
-            now={now} busy={busy} progress={taskProgress} message={taskMessage}
+            now={now} busy={busy} progress={taskProgress} message={taskMessage} assignments={assignments}
             onConfirm={() => {
               if (!donation?.route || donation.delivered) return;
+              if (donation.delivery_mode === "municipal_pickup" && !assignmentFor(assignments, donation)?.picked.includes(transportLotId(donation))) return;
               if (isExpired(donation, Date.now())) {
                 setActionArea("task");
                 setMessage("A janela do lote expirou antes da confirmação.");

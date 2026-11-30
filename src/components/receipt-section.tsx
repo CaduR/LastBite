@@ -1,7 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { type Lot, lotLabel, lotOrigin, lotStatus, timeFormatter } from "./workspace-state";
+import { delayedArrival, transportStatus, type Assignment } from "@/lib/transport";
+import { assignmentFor } from "./transport-state";
+import { type Lot, lotLabel, lotOrigin, timeFormatter } from "./workspace-state";
 
 interface ReceiptSectionProps {
   received: Lot[];
@@ -12,12 +14,15 @@ interface ReceiptSectionProps {
   busy: boolean;
   progress: string;
   message: string;
+  assignments: Record<string, Assignment>;
   onConfirm: () => void;
 }
 
-export function ReceiptSection({ received, lots, donation, onSelect, now, busy, progress, message, onConfirm }: ReceiptSectionProps) {
+export function ReceiptSection({ received, lots, donation, onSelect, now, busy, progress, message, assignments, onConfirm }: ReceiptSectionProps) {
   const route = donation?.route;
-  const status = donation && lotStatus(donation, now);
+  const statusOf = (lot: Lot) => transportStatus(lot, now, assignmentFor(assignments, lot));
+  const status = donation && statusOf(donation);
+  const canReceive = status === "A caminho" || status === "Em trânsito";
   const stock = received.reduce<Record<string, number>>((totals, lot) => {
     if (lot.route) totals[lot.route.destination] = (totals[lot.route.destination] ?? 0) + lot.portions;
     return totals;
@@ -31,8 +36,8 @@ export function ReceiptSection({ received, lots, donation, onSelect, now, busy, 
           <label className="field">
             Lote para consultar
             <select value={donation.id} disabled={busy} onChange={(event) => onSelect(event.target.value)}>
-              {(["A caminho", "Recebido", "Expirado"] as const).map((group) => {
-                const items = lots.filter((lot) => lotStatus(lot, now) === group);
+              {(["A caminho", "Em trânsito", "Assumida", "Sem responsável", "Precisa de substituição", "Recebido", "Expirado"] as const).map((group) => {
+                const items = lots.filter((lot) => statusOf(lot) === group);
                 return items.length > 0 && (
                   <optgroup key={group} label={group === "Recebido" ? "Recebidas" : group === "Expirado" ? "Expiradas" : group}>
                     {items.map((lot) => (
@@ -47,10 +52,11 @@ export function ReceiptSection({ received, lots, donation, onSelect, now, busy, 
             <span className="status-chip">{status}</span>
             <h3>{route.destination}</h3>
             <p>{lotLabel(donation)} · {lotOrigin(donation)} · {donation.portions} porções</p>
-            {status === "A caminho" && <p>Chegada estimada às {timeFormatter.format(new Date(route.dropoffAt))} · Limite às {timeFormatter.format(new Date(donation.expiresAt))}</p>}
+            {canReceive && <p>Chegada estimada às {timeFormatter.format(delayedArrival(donation, now, assignmentFor(assignments, donation)))} · Limite às {timeFormatter.format(new Date(donation.expiresAt))}</p>}
             {status === "Expirado" && <p>A janela estimada do lote terminou às {timeFormatter.format(new Date(donation.expiresAt))}.</p>}
             {donation.delivered && <p>{donation.portions} porções adicionadas ao estoque{donation.deliveredAt && ` às ${timeFormatter.format(new Date(donation.deliveredAt))}`}.</p>}
-            {status === "A caminho" && <button className="btn btn-primary" disabled={busy} onClick={onConfirm}>Confirmar recebimento</button>}
+            {!canReceive && !donation.delivered && status !== "Expirado" && <p>Aguardando o registro da coleta municipal no painel de Transporte.</p>}
+            {canReceive && <button className="btn btn-primary" disabled={busy} onClick={onConfirm}>Confirmar recebimento</button>}
           </div>
         </>
       ) : (

@@ -2,8 +2,10 @@
 
 import Link from "next/link";
 import { destinations } from "@/lib/demo";
+import { delayedArrival, transportLotId, transportStatus } from "@/lib/transport";
+import { assignmentFor, useAssignments } from "./transport-state";
 import RouteMap from "./route-map";
-import { type Lot, isExpired, lotLabel, lotOrigin, lotStatus, minutesLeft, timeFormatter } from "./workspace-state";
+import { type Lot, isExpired, lotLabel, lotOrigin, minutesLeft, timeFormatter } from "./workspace-state";
 
 interface CentralSectionsProps {
   lots: Lot[];
@@ -30,6 +32,9 @@ export function CentralSections({
     .toSorted((a, b) => a.expiresAt.localeCompare(b.expiresAt));
   const history = lots.filter((lot) => lot.route || isExpired(lot, now));
   const route = donation?.route;
+  const assignments = useAssignments();
+  const assignment = donation && assignmentFor(assignments, donation);
+  const arrival = donation && delayedArrival(donation, now, assignment);
 
   function renderLots(items: Lot[]) {
     return (
@@ -44,7 +49,7 @@ export function CentralSections({
                 {failures[lot.id] && <small className="error-text">{failures[lot.id]}</small>}
               </span>
               <span className="lot-timing">
-                <span className="status-chip">{lotStatus(lot, now)}</span>
+                <span className="status-chip">{transportStatus(lot, now, assignmentFor(assignments, lot))}</span>
                 {!lot.delivered && <small>Limite às {timeFormatter.format(new Date(lot.expiresAt))}</small>}
                 {now > 0 && !lot.delivered && !isExpired(lot, now) && <strong>{Math.max(0, minutesLeft(lot.expiresAt, now))} min restantes</strong>}
               </span>
@@ -92,8 +97,9 @@ export function CentralSections({
             {route ? (
               <div className="state-panel route-summary">
                 <strong>{route.destination}</strong>
-                <p>Chegada estimada do lote às {timeFormatter.format(new Date(route.dropoffAt))} · Limite às {timeFormatter.format(new Date(donation.expiresAt))}</p>
-                <p><strong>{Math.max(0, minutesLeft(donation.expiresAt, Date.parse(route.dropoffAt)))} min</strong> de folga estimada · {decimal.format(route.distance / 1000)} km · {Math.ceil(route.duration / 60)} min de trajeto</p>
+                {donation.delivery_mode === "municipal_pickup" && <p>{transportStatus(donation, now, assignment)}{assignment?.carrier && ` · ${assignment.carrier}`}</p>}
+                <p>Chegada estimada do lote às {timeFormatter.format(new Date(arrival ?? route.dropoffAt))} · Limite às {timeFormatter.format(new Date(donation.expiresAt))}</p>
+                <p>{(arrival ?? 0) > Date.parse(donation.expiresAt) ? <strong>Previsão após o prazo</strong> : <><strong>{Math.max(0, minutesLeft(donation.expiresAt, arrival ?? Date.parse(route.dropoffAt)))} min</strong> de folga estimada</>} · {decimal.format(route.distance / 1000)} km · {Math.ceil(route.duration / 60)} min de trajeto</p>
                 <small>{route.estimated ? "Estimativa local" : "Trajeto por ruas · OSRM"}</small>
                 <ol className="stop-list">
                   {route.stops.map((stop, index) => {
@@ -108,7 +114,9 @@ export function CentralSections({
                   })}
                 </ol>
                 {!donation.delivered && !isExpired(donation, now) && (
-                  <Link className="btn btn-secondary" href={`/recebimento#lote-${donation.id}`}>Ver recebimento deste lote</Link>
+                  donation.delivery_mode === "municipal_pickup" && !assignment?.picked.includes(transportLotId(donation))
+                    ? <Link className="btn btn-secondary" href="/transporte">Abrir transporte</Link>
+                    : <Link className="btn btn-secondary" href={`/recebimento#lote-${donation.id}`}>Ver recebimento deste lote</Link>
                 )}
               </div>
             ) : (

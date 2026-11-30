@@ -8,6 +8,14 @@ A entrada pública inclui landing page e seleção de perfil (`/acesso`); o jura
 
 O estado de navegação fica no armazenamento da aba. Com `DATABASE_URL` e o esquema migrado, o servidor grava ofertas, rotas, paradas e confirmações no PostgreSQL. A reserva considera estoque e rotas anteriores, e o recebimento atualiza o estoque na mesma transação. Cada cenário usa reservas e estoque próprios. Sem a variável, a demo funciona por aba. Os endpoints usam datas ISO em UTC. A estimativa local usa 25 km/h.
 
+## Transporte e recorrência da demonstração
+
+O painel /transporte simula duas equipes municipais. Uma equipe assume a rota, pode pedir substituição antes da primeira coleta e registra as paradas na ordem planejada. Recebimento municipal exige coleta registrada nesta aba. A Central mostra atrasos estimados, substituições e lotes sem responsável.
+
+A atribuição de equipe e a coleta usam armazenamento da aba e não integram o cenário compartilhado no PostgreSQL. Abra os painéis na mesma aba para demonstrar essas etapas. Entregas pelo doador seguem diretamente ao Recebimento.
+
+O Doador pode guardar um modelo semanal fictício nesta aba. No dia correspondente em São Paulo, o modelo gera um lote por cenário com uma nova triagem. O horário previsto é uma referência para a coleta. O destino é uma preferência local usada no planejamento se houver prazo e capacidade.
+
 ## Arquitetura planejada do MVP
 
 Monólito Next.js: interface em Server Components com limites client pequenos; Route Handlers para triagem, ofertas e sugestão de rota; PostgreSQL hospedado no Supabase com Drizzle/`pg`; APIs de roteamento e IA opcionais e isoladas atrás de módulos de servidor. Nenhum token ou URL com segredo deve entrar em código de cliente ou `NEXT_PUBLIC_*`.

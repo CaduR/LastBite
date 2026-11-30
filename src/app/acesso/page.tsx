@@ -12,6 +12,11 @@ const roles = [
     href: "/doador",
   },
   {
+    title: "Equipe de transporte",
+    detail: "Assuma uma rota municipal e registre as coletas da simulação.",
+    href: "/transporte",
+  },
+  {
     title: "Ponto de recebimento",
     detail: "Confira entregas agendadas e registre a chegada no destino final.",
     href: "/recebimento",
