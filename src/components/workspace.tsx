@@ -1,12 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useSyncExternalStore, type FormEvent } from "react";
-import { type DonationInput } from "@/lib/demo";
+import { useEffect, useState, useSyncExternalStore, type FormEvent } from "react";
+import { donationInput, examples, type DonationInput } from "@/lib/demo";
 import {
   type PlannedRoute,
   useLots,
   saveLots,
+  activeScenario,
+  saveScenario,
+  fetchScenario,
+  isExpired,
   postApi,
   registerDonation,
   toLot,
@@ -20,11 +24,11 @@ import { ReceiptSection } from "./receipt-section";
 const panelMetadata = {
   central: {
     title: "Central de monitoramento e rotas",
-    description: "Gerencie a fila de ofertas em tempo real, equilibre capacidades e otimize trajetos.",
+    description: "Gerencie a fila de ofertas, equilibre capacidades e otimize trajetos.",
   },
   doador: {
     title: "Registro de excedente alimentar",
-    description: "Cadastre novas ofertas e obtenha validação imediata de tempo de segurança e transporte.",
+    description: "Cadastre uma oferta fictícia e consulte a janela estimada e a orientação de transporte.",
   },
   recebimento: {
     title: "Ponto de recebimento e controle de estoque",
@@ -41,11 +45,26 @@ export default function Workspace({ panel }: { panel: "central" | "doador" | "re
   const [description, setDescription] = useState("");
   const [preparedAt, setPreparedAt] = useState("");
   const lots = useLots();
+  const [now, setNow] = useState(0);
+  const [scenarioCode, setScenarioCode] = useState("");
+  useEffect(() => {
+    const update = () => setNow(Date.now());
+    const initial = window.setTimeout(update, 0);
+    const timer = window.setInterval(update, 15_000);
+    return () => {
+      window.clearTimeout(initial);
+      window.clearInterval(timer);
+    };
+  }, []);
   const [selected, setSelected] = useState("");
   const visibleLots = panel === "recebimento" ? lots.filter((lot) => lot.route) : lots;
-  const donation = visibleLots.find((lot) => lot.id === selected) ?? visibleLots[0];
+  const pending = lots.filter((lot) => !lot.route && !isExpired(lot, now));
+  const donation = visibleLots.find((lot) => lot.id === selected)
+    ?? visibleLots.find((lot) => !lot.delivered && !isExpired(lot, now))
+    ?? visibleLots[0];
   const route = donation?.route;
   const delivered = donation?.delivered;
+  const expired = donation ? isExpired(donation, now) : false;
   const received = lots.filter((lot) => lot.delivered);
   const receivedPortions = received.reduce((sum, lot) => sum + lot.portions, 0);
   const elapsed = received.flatMap((lot) => (lot.createdAt && lot.deliveredAt ? [(lot.deliveredAt - lot.createdAt) / 60_000] : []));
@@ -72,31 +91,50 @@ export default function Workspace({ panel }: { panel: "central" | "doador" | "re
         portions,
         delivery_mode: mode,
         donorIndex,
-        scenarioId: lots[0]?.scenarioId ?? crypto.randomUUID(),
+        scenarioId: activeScenario(lots) ?? crypto.randomUUID(),
         description: description.trim() || undefined,
         preparedAt: preparedAt ? new Date(preparedAt).toISOString() : undefined,
       };
       const result = await registerDonation(input);
       if (result.accepted) {
-        saveLots([toLot(input, result), ...lots]);
+        saveScenario(input.scenarioId, [toLot(input, result), ...lots]);
       }
-      setMessage(`${result.accepted ? `Oferta aceita: janela de ${result.minutes} min.` : "Oferta não elegível."} ${result.reason}`);
+      setMessage(`${result.accepted ? `Oferta aceita na simulação. Janela de ${result.minutes} min.` : "Oferta não elegível na simulação."} ${result.reason} ${result.transport}`);
     });
   }
 
   function optimize() {
     void run(async () => {
-      const pending = lots.filter((lot) => !lot.route).sort((a, b) => a.expiresAt.localeCompare(b.expiresAt));
+      const ordered = [...pending].sort((a, b) => a.expiresAt.localeCompare(b.expiresAt));
       let updated = lots;
       let planned = 0;
-      for (const lot of pending) {
+      for (const lot of ordered) {
         if (updated.find((item) => item.id === lot.id)?.route) continue;
         try {
-          const payload = { ...lot, allocated: calculateAllocations(updated, lot.id) };
-          const plannedRoute = await postApi<PlannedRoute>("/api/routes", payload);
-          updated = updated.map((item) => (item.id === lot.id ? { ...item, route: plannedRoute } : item));
+          const payload = { ...lot, allocated: calculateAllocations(updated, lot.id, Date.now()) };
+          const companion = lot.delivery_mode === "municipal_pickup" && lot.example !== "express"
+            ? updated.find((item) => item.id !== lot.id && !item.route && !isExpired(item, Date.now()) &&
+                item.delivery_mode === "municipal_pickup" && examples[item.example].risk === "baixo" &&
+                item.portions + lot.portions <= 120)
+            : undefined;
+          let paired = false;
+          let plannedRoute: PlannedRoute | undefined;
+          if (companion) {
+            try {
+              plannedRoute = await postApi<PlannedRoute>("/api/routes", { ...payload, companions: [companion] });
+              paired = true;
+            } catch {
+              // A dupla pode não caber no destino ou na janela. Tenta o lote sozinho.
+            }
+          }
+          plannedRoute ??= await postApi<PlannedRoute>("/api/routes", payload);
+          updated = updated.map((item) => (
+            item.id === lot.id || (paired && item.id === companion?.id)
+              ? { ...item, route: plannedRoute }
+              : item
+          ));
           saveLots(updated);
-          planned++;
+          planned += paired ? 2 : 1;
         } catch {
           // Mantém pendente
         }
@@ -110,10 +148,20 @@ export default function Workspace({ panel }: { panel: "central" | "doador" | "re
     void run(async () => {
       const planned = await postApi<PlannedRoute>("/api/routes", {
         ...donation,
-        allocated: calculateAllocations(lots, donation.id),
+        allocated: calculateAllocations(lots, donation.id, Date.now()),
       });
       saveLots(lots.map((lot) => (lot.id === donation.id ? { ...lot, route: planned } : lot)));
       setMessage("Rota planejada para o lote.");
+    });
+  }
+
+  function syncScenario(code: string) {
+    void run(async () => {
+      const parsed = donationInput.shape.scenarioId.safeParse(code.trim().toLowerCase());
+      if (!parsed.success || !parsed.data) throw new Error("Informe um código de cenário válido.");
+      const restored = await fetchScenario(parsed.data);
+      saveScenario(parsed.data, restored);
+      setMessage(`Cenário sincronizado com ${restored.length} lotes.`);
     });
   }
 
@@ -152,12 +200,12 @@ export default function Workspace({ panel }: { panel: "central" | "doador" | "re
 
         <section className="metrics-strip" aria-label="Indicadores operacionais">
           <div className="metric-box">
-            <span className="metric-box-val">{lots.filter((lot) => !lot.route).length}</span>
+            <span className="metric-box-val">{pending.length}</span>
             <span className="metric-box-label">Ofertas aguardando rota</span>
           </div>
           <div className="metric-box">
-            <span className="metric-box-val">{lots.filter((lot) => lot.route && !lot.delivered).length}</span>
-            <span className="metric-box-label">Entregas em trânsito</span>
+            <span className="metric-box-val">{lots.filter((lot) => lot.route && !lot.delivered && !isExpired(lot, now)).length}</span>
+            <span className="metric-box-label">Entregas aguardando recebimento</span>
           </div>
           <div className="metric-box">
             <span className="metric-box-val">{receivedPortions}</span>
@@ -172,7 +220,7 @@ export default function Workspace({ panel }: { panel: "central" | "doador" | "re
           </p>
         )}
 
-        {message && (
+        {(message || busy) && (
           <div role="status" style={{ padding: "12px 18px", borderRadius: "10px", background: "var(--surface)", border: "1px solid var(--line)", fontSize: "13px", color: "var(--ink)" }}>
             {busy ? "Processando…" : message}
           </div>
@@ -181,11 +229,12 @@ export default function Workspace({ panel }: { panel: "central" | "doador" | "re
         {panel === "central" && (
           <CentralSections
             lots={lots}
-            selected={selected}
+            selected={donation?.id ?? ""}
             setSelected={setSelected}
             donation={donation}
             route={route}
             busy={busy}
+            now={now}
             onOptimize={optimize}
             onPlanSingle={planSingle}
           />
@@ -205,6 +254,7 @@ export default function Workspace({ panel }: { panel: "central" | "doador" | "re
             setPortions={setPortions}
             mode={mode}
             setMode={setMode}
+            preparedAt={preparedAt}
             setPreparedAt={setPreparedAt}
             onSubmit={submit}
           />
@@ -213,8 +263,13 @@ export default function Workspace({ panel }: { panel: "central" | "doador" | "re
         {panel === "recebimento" && (
           <ReceiptSection
             received={received}
+            lots={visibleLots}
+            selectedId={donation?.id}
+            onSelect={setSelected}
             route={route}
             delivered={delivered}
+            expired={expired}
+            now={now}
             busy={busy}
             onConfirm={() => {
               if (!route || !donation) return;
@@ -231,10 +286,28 @@ export default function Workspace({ panel }: { panel: "central" | "doador" | "re
           />
         )}
 
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "16px", paddingTop: "16px", borderTop: "1px solid var(--line)" }}>
-          <span style={{ fontSize: "12px", color: "var(--muted)" }}>
-            Dados salvos na sessão do navegador para fins de teste.
-          </span>
+        <section className="ui-card" aria-labelledby="scenario-title">
+          <h2 className="ui-card-title" id="scenario-title">Cenário da demonstração</h2>
+          <p className="ui-card-subtitle">Para colaborar, use o mesmo código em outro navegador. Qualquer pessoa com o código pode consultar e operar os lotes fictícios. Use apenas dados sintéticos.</p>
+          {lots.some((lot) => lot.persistedId) && (
+            <p>Código atual: <code className="break-all">{lots[0]?.scenarioId}</code></p>
+          )}
+          <form className="my-4 flex flex-wrap items-end gap-3" onSubmit={(event) => {
+            event.preventDefault();
+            syncScenario(scenarioCode);
+          }}>
+            <label className="grid min-w-0 gap-1">
+              Código de outro cenário
+              <input className="rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 py-2" value={scenarioCode} onChange={(event) => setScenarioCode(event.target.value)} maxLength={64} required />
+            </label>
+            <button className="btn btn-secondary" disabled={!ready || busy}>Abrir cenário</button>
+            {lots.some((lot) => lot.persistedId) && (
+              <button type="button" className="btn btn-secondary" disabled={!ready || busy} onClick={() => {
+                const scenario = activeScenario(lots);
+                if (scenario) syncScenario(scenario);
+              }}>Atualizar do banco</button>
+            )}
+          </form>
           <button
             type="button"
             className="btn btn-secondary"
@@ -258,15 +331,15 @@ export default function Workspace({ panel }: { panel: "central" | "doador" | "re
                     }),
                   )
                 ).filter((lot) => lot !== undefined);
-                saveLots(restored);
+                saveScenario(scenarioId, restored);
                 setSelected("");
                 setMessage(`Cenário pronto com ${restored.length} lotes de exemplo.`);
               });
             }}
           >
-            {lots.length ? "Reiniciar dados de teste" : "Carregar cenário completo"}
+            {lots.length ? "Iniciar novo cenário nesta aba" : "Carregar cenário completo"}
           </button>
-        </div>
+        </section>
       </div>
     </main>
   );

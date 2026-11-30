@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { destinations, donors } from "@/lib/demo";
 import RouteMap from "./route-map";
-import { type Lot, type PlannedRoute, timeFormatter } from "./workspace-state";
+import { type Lot, type PlannedRoute, isExpired, timeFormatter } from "./workspace-state";
 
 interface CentralSectionsProps {
   lots: Lot[];
@@ -12,6 +12,7 @@ interface CentralSectionsProps {
   donation?: Lot;
   route?: PlannedRoute;
   busy: boolean;
+  now: number;
   onOptimize: () => void;
   onPlanSingle: () => void;
 }
@@ -23,16 +24,17 @@ export function CentralSections({
   donation,
   route,
   busy,
+  now,
   onOptimize,
   onPlanSingle,
 }: CentralSectionsProps) {
   return (
     <>
-      <div style={{ display: "grid", gap: "20px", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))" }}>
+      <div style={{ display: "grid", gap: "20px", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 320px), 1fr))" }}>
         <section className="ui-card" aria-labelledby="queue-title">
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: "16px" }}>
             <h2 id="queue-title" className="ui-card-title">Fila de distribuição</h2>
-            <span style={{ fontSize: "12px", color: "var(--muted)" }}>{lots.filter((l) => !l.delivered).length} ativos</span>
+            <span style={{ fontSize: "12px", color: "var(--muted)" }}>{lots.filter((lot) => !lot.delivered && !isExpired(lot, now)).length} ativos</span>
           </div>
 
           {lots.length === 0 ? (
@@ -46,6 +48,7 @@ export function CentralSections({
                 <li key={lot.id}>
                   <button
                     type="button"
+                    aria-pressed={selected === lot.id}
                     onClick={() => setSelected(lot.id)}
                     style={{
                       width: "100%",
@@ -69,7 +72,7 @@ export function CentralSections({
                       </div>
                     </div>
                     <span style={{ fontSize: "11px", fontWeight: "600", color: lot.delivered ? "var(--accent)" : lot.route ? "var(--amber-text)" : "var(--muted)" }}>
-                      {lot.delivered ? "Recebido" : lot.route ? "Em trânsito" : "Na fila"}
+                      {lot.delivered ? "Recebido" : isExpired(lot, now) ? "Expirado" : lot.route ? "Rota planejada" : "Na fila"}
                     </span>
                   </button>
                 </li>
@@ -83,7 +86,7 @@ export function CentralSections({
           <p className="ui-card-subtitle">Vagas disponíveis na rede comunitária</p>
           <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
             {destinations.map((point) => {
-              const assigned = lots.filter((lot) => lot.route?.destination === point.name).reduce((sum, lot) => sum + lot.portions, 0);
+              const assigned = lots.filter((lot) => lot.route?.destination === point.name && !isExpired(lot, now)).reduce((sum, lot) => sum + lot.portions, 0);
               const remaining = Math.max(0, point.demand - assigned);
               const pct = Math.min(100, Math.round((assigned / Math.max(1, point.demand)) * 100));
               return (
@@ -108,10 +111,10 @@ export function CentralSections({
         <RouteMap points={route?.geometry.coordinates} />
 
         <div style={{ marginTop: "20px", display: "flex", gap: "12px", flexWrap: "wrap", alignItems: "center" }}>
-          <button className="btn btn-primary" disabled={busy || !lots.some((lot) => !lot.route)} onClick={onOptimize}>
+          <button className="btn btn-primary" disabled={busy || !lots.some((lot) => !lot.route && !isExpired(lot, now))} onClick={onOptimize}>
             Otimizar fila por vencimento
           </button>
-          <button className="btn btn-secondary" disabled={!donation || busy || Boolean(route)} onClick={onPlanSingle}>
+          <button className="btn btn-secondary" disabled={!donation || busy || Boolean(route) || isExpired(donation, now)} onClick={onPlanSingle}>
             Planejar lote selecionado
           </button>
         </div>

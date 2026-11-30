@@ -58,7 +58,8 @@ export async function POST(request: Request) {
   const origin = stops[0].donor.coordinates;
   const via = stops.slice(1).map((stop) => stop.donor.coordinates);
   const lastOrigin = via[via.length - 1] ?? origin;
-  const available = (point: typeof destinations[number]) => point.demand - (input.allocated?.[point.name] ?? 0);
+  const available = (point: typeof destinations[number]) =>
+    point.demand - (scenario ? 0 : (input.allocated?.[point.name] ?? 0));
   const candidates = destinations.filter((point) => available(point) >= portions).sort((a, b) =>
     estimateRoute(lastOrigin, a.coordinates).distance - estimateRoute(lastOrigin, b.coordinates).distance || available(b) - available(a)
   );

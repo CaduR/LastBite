@@ -16,6 +16,7 @@ interface DonorFormSectionProps {
   setPortions: (val: number) => void;
   mode: DonationInput["delivery_mode"];
   setMode: (val: DonationInput["delivery_mode"]) => void;
+  preparedAt: string;
   setPreparedAt: (val: string) => void;
   onSubmit: (event: FormEvent<HTMLFormElement>) => void;
 }
@@ -33,6 +34,7 @@ export function DonorFormSection({
   setPortions,
   mode,
   setMode,
+  preparedAt,
   setPreparedAt,
   onSubmit,
 }: DonorFormSectionProps) {
@@ -40,7 +42,7 @@ export function DonorFormSection({
     <section className="ui-card" style={{ maxWidth: "800px" }}>
       <h2 className="ui-card-title">Informações do excedente</h2>
       <p className="ui-card-subtitle">
-        Preencha os dados do lote para obter a estimativa de janela de entrega segura.
+        Preencha os dados fictícios para calcular a janela de entrega da simulação.
       </p>
 
       <form onSubmit={onSubmit} style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
@@ -90,7 +92,7 @@ export function DonorFormSection({
               className="btn btn-secondary"
               onClick={() => {
                 setExample("accepted");
-                setDescription("30 marmitas lacradas mantidas em temperatura de segurança.");
+                setDescription("30 marmitas lacradas com registro fictício de preparo.");
                 setPortions(30);
                 setPreparedAt("");
               }}
@@ -120,6 +122,12 @@ export function DonorFormSection({
               placeholder="Ex.: 30 marmitas de arroz, feijão e legumes..."
               onChange={(event) => setDescription(event.target.value)}
             />
+          </label>
+
+          <label className="grid gap-1 text-sm font-semibold">
+            Preparo no horário local
+            <input className="min-w-0 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 py-2" type="datetime-local" value={preparedAt} onChange={(event) => setPreparedAt(event.target.value)} />
+            <span className="font-normal text-[var(--muted)]">Em branco, usa o horário do cadastro.</span>
           </label>
 
           <label style={{ display: "flex", flexDirection: "column", gap: "6px", fontSize: "13px", fontWeight: "600" }}>

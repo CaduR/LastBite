@@ -26,7 +26,7 @@ Fluxo planejado: doador → validação de entrada e triagem demonstrativa → l
 
 ## Persistência e confiança
 
-Supabase é o provedor PostgreSQL da demo. O driver `pg` usa um pool por processo com até cinco conexões, criado sob demanda, e valida TLS com a CA raiz do Supabase (`DATABASE_SSL_CA_BASE64`). O schema tem quatro tabelas e as migrações ficam em `drizzle/`. A fila da interface é própria da aba e não carrega registros criados em outra sessão. O identificador aleatório do lote dá acesso às ações sobre aquele lote sintético.
+Supabase é o provedor PostgreSQL da demo. O driver `pg` usa um pool por processo com até cinco conexões, criado sob demanda, e valida TLS com a CA raiz do Supabase (`DATABASE_SSL_CA_BASE64`). O schema tem quatro tabelas e as migrações ficam em `drizzle/`. A aba mantém uma cópia da fila. Com o banco configurado, outro navegador pode abrir o cenário pelo código e sincronizar a fila com **Atualizar do banco**. O código do cenário dá acesso aos lotes sintéticos e, por meio deles, às ações. Contas e permissões por organização são requisitos de uma operação piloto.
 
 ## Decisões pendentes
 

@@ -18,6 +18,7 @@ export type Lot = Donation & {
 };
 
 export const storageKey = "lastbite:lots";
+const scenarioKey = "lastbite:scenario";
 export const emptyLots = "[]";
 
 export const timeFormatter = new Intl.DateTimeFormat("pt-BR", {
@@ -36,6 +37,23 @@ export function subscribeLots(listener: () => void) {
 export function saveLots(lots: Lot[]) {
   sessionStorage.setItem(storageKey, JSON.stringify(lots));
   window.dispatchEvent(new Event(storageKey));
+}
+
+export function activeScenario(lots: Lot[]) {
+  return sessionStorage.getItem(scenarioKey) ?? lots[0]?.scenarioId;
+}
+
+export function saveScenario(scenario: string, lots: Lot[]) {
+  sessionStorage.setItem(scenarioKey, scenario);
+  saveLots(lots);
+}
+
+export async function fetchScenario(scenario: string): Promise<Lot[]> {
+  const response = await fetch(`/api/routes?scenario=${encodeURIComponent(scenario)}`, { cache: "no-store" });
+  if (!response.ok) throw new Error("Cenário indisponível. Confira o código e tente novamente.");
+  const lots: Lot[] = await response.json();
+  if (!lots.length) throw new Error("Nenhum lote disponível para este cenário.");
+  return lots;
 }
 
 export function useLots(): Lot[] {
@@ -80,10 +98,14 @@ export function toLot(input: DonationInput, result: Awaited<ReturnType<typeof re
   };
 }
 
-export function calculateAllocations(lots: Lot[], except: string) {
+export function isExpired(lot: Lot, now: number) {
+  return !lot.delivered && Date.parse(lot.expiresAt) < now;
+}
+
+export function calculateAllocations(lots: Lot[], except: string, now: number) {
   const totals: Record<string, number> = {};
   for (const lot of lots) {
-    if (lot.id === except || !lot.route) continue;
+    if (lot.id === except || !lot.route || isExpired(lot, now)) continue;
     const point = lot.route.destination;
     totals[point] = (totals[point] ?? 0) + lot.portions;
   }

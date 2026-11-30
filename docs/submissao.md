@@ -19,6 +19,7 @@ O contexto público é a estratégia brasileira de redução de perdas e desperd
 
 ## Conferência antes de enviar
 
+- [ ] Testar a colaboração sintética em três sessões independentes. Cadastre uma oferta no Doador, abra o código na Central e planeje uma rota. Abra o mesmo código no Recebimento, selecione o lote e confirme. Na Central, clique em **Atualizar do banco** e confira o status e as porções recebidas.
 - [ ] Conferir elegibilidade, visibilidade e histórico do repositório GitHub.
 - [ ] Publicar a demo e testar em aba anônima as duas ofertas, a rota e o recebimento.
 - [ ] Publicar o vídeo de até três minutos e abrir o link em aba anônima.
