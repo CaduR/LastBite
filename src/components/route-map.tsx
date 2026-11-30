@@ -1,48 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import type { CircleMarker, LatLngBounds, Map as LeafletMap } from "leaflet";
+import type { CircleMarker, LatLngBounds, Map as LeafletMap, Polyline } from "leaflet";
 import { donors, destinations } from "@/lib/demo";
 
-type CityFeature = {
-  geometry: { coordinates: [number, number] };
-  properties: {
-    name?: string;
-    city?: string;
-    state?: string;
-    country?: string;
-    countrycode?: string;
-    osm_value?: string;
-  };
-};
-
-function isCityFeature(value: unknown): value is CityFeature {
-  if (!value || typeof value !== "object") return false;
-  const feature = value as Partial<CityFeature>;
-  const coordinates = feature.geometry?.coordinates;
-  return Boolean(
-    Array.isArray(coordinates) &&
-      coordinates.length >= 2 &&
-      typeof coordinates[0] === "number" &&
-      Number.isFinite(coordinates[0]) &&
-      coordinates[0] >= -180 &&
-      coordinates[0] <= 180 &&
-      typeof coordinates[1] === "number" &&
-      Number.isFinite(coordinates[1]) &&
-      coordinates[1] >= -90 &&
-      coordinates[1] <= 90,
-  );
-}
-
-function cityLabel(feature: CityFeature) {
-  const name = feature.properties.name ?? feature.properties.city ?? "Cidade";
-  const country = feature.properties.countrycode?.toLowerCase() === "br" ? "Brasil" : feature.properties.country;
-  const detail = [feature.properties.state, country]
-    .filter((part): part is string => Boolean(part))
-    .filter((part, index, parts) => parts.indexOf(part) === index && part !== name)
-    .join(" · ");
-  return detail ? `${name} · ${detail}` : name;
-}
+import { cityLabel, isCityFeature, type CityFeature } from "./route-map-city";
 
 export default function RouteMap({ points }: { points?: [number, number][] }) {
   const element = useRef<HTMLDivElement>(null);
@@ -54,7 +16,10 @@ export default function RouteMap({ points }: { points?: [number, number][] }) {
   const lastSearchAtRef = useRef(0);
   const requestIdRef = useRef(0);
   const requestRef = useRef<AbortController | null>(null);
-  const [mapReady, setMapReady] = useState(false);
+  const routeLayer = useRef<Polyline | null>(null);
+  const [tilesFailed, setTilesFailed] = useState(false);
+  const [mapStatus, setMapStatus] = useState<"loading" | "ready" | "error">("loading");
+  const mapReady = mapStatus === "ready";
   const [locationBusy, setLocationBusy] = useState(false);
   const [searchBusy, setSearchBusy] = useState(false);
   const [city, setCity] = useState("");
@@ -75,40 +40,52 @@ export default function RouteMap({ points }: { points?: [number, number][] }) {
       L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
         maxZoom: 19,
         attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-      }).addTo(map);
+      }).on("tileerror", () => setTilesFailed(true))
+        .on("tileload", () => setTilesFailed(false))
+        .addTo(map);
       const bounds = L.latLngBounds([]);
-      for (const [locations, color] of [[donors, "#047857"], [destinations, "#b45309"]] as const) {
+      for (const [locations, symbol, kind] of [[donors, "D", "Doador"], [destinations, "P", "Ponto de distribuição"]] as const) {
         for (const location of locations) {
           const [lon, lat] = location.coordinates;
           const label = document.createElement("span");
-          label.textContent = location.name;
-          L.circleMarker([lat, lon], { radius: 7, color: "#fff", weight: 2, fillColor: color, fillOpacity: 1 })
-            .bindTooltip(label)
-            .addTo(map);
+          label.textContent = `${kind}: ${location.name}`;
+          const marker = document.createElement("span");
+          marker.textContent = symbol;
+          L.marker([lat, lon], {
+            title: label.textContent,
+            icon: L.divIcon({ className: `map-pin map-pin-${symbol.toLowerCase()}`, html: marker, iconSize: [24, 24] }),
+          }).bindTooltip(label).addTo(map);
           bounds.extend([lat, lon]);
         }
       }
-      if (points?.length) {
-        const line = L.polyline(points.map(([lon, lat]) => [lat, lon]), { color: "#047857", weight: 5 }).addTo(map);
-        bounds.extend(line.getBounds());
-      }
       scenarioBoundsRef.current = bounds;
-      map.fitBounds(bounds, { padding: [32, 32], maxZoom: 15 });
-      setMapReady(true);
+      map.fitBounds(bounds, { padding: [32, 32], maxZoom: 15, animate: false });
+      setMapStatus("ready");
     }).catch(() => {
-      if (active) container.textContent = "Mapa indisponível. Consulte a lista de paradas.";
+      if (active) setMapStatus("error");
     });
 
     return () => {
       active = false;
       focusMarkerRef.current?.remove();
       focusMarkerRef.current = null;
+      routeLayer.current = null;
       map?.remove();
       mapRef.current = null;
       leafletRef.current = null;
       scenarioBoundsRef.current = null;
     };
-  }, [points]);
+  }, []);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    const L = leafletRef.current;
+    if (!mapReady || !map || !L) return;
+    routeLayer.current?.remove();
+    routeLayer.current = points?.length
+      ? L.polyline(points.map(([lon, lat]) => [lat, lon]), { color: "#095ca5", weight: 5 }).addTo(map)
+      : null;
+  }, [mapReady, points]);
 
   useEffect(() => () => {
     requestIdRef.current += 1;
@@ -137,9 +114,9 @@ export default function RouteMap({ points }: { points?: [number, number][] }) {
       .addTo(map);
     map.setView([lat, lon], zoom, {
       animate: !window.matchMedia("(prefers-reduced-motion: reduce)").matches,
-      duration: 0.35,
+      duration: 0.22,
     });
-    setMessage(`Mapa centralizado em ${label}. A coordenada não foi salva pelo LastBite.`);
+    setMessage(`Mapa centralizado em ${label}.`);
   }
 
   function locateMe() {
@@ -179,7 +156,7 @@ export default function RouteMap({ points }: { points?: [number, number][] }) {
       padding: [32, 32],
       maxZoom: 15,
       animate: !window.matchMedia("(prefers-reduced-motion: reduce)").matches,
-      duration: 0.35,
+      duration: 0.22,
     });
     setMessage("Mapa voltou ao cenário fictício de São Paulo.");
   }
@@ -254,14 +231,23 @@ export default function RouteMap({ points }: { points?: [number, number][] }) {
 
   return (
     <figure className="space-y-3">
-      <div className="rounded-2xl border border-emerald-950/10 bg-white p-3 shadow-sm sm:p-4">
+      <div className="map-frame">
+        <div ref={element} role="region" aria-label="Mapa de doadores, destinos e rota" aria-busy={mapStatus === "loading"} className="map-canvas" />
+        {!mapReady && <p className="map-notice" role="status">{mapStatus === "loading" ? "Carregando mapa…" : "Mapa indisponível. Consulte a lista de paradas."}</p>}
+      </div>
+      <figcaption className="map-legend">
+        D · Doador &nbsp; P · Ponto de distribuição &nbsp; Linha azul · Rota estimada
+        {tilesFailed && <p role="status">Falha ao carregar o mapa de fundo. Consulte as paradas para acompanhar a rota.</p>}
+      </figcaption>
+      <details className="disclosure map-tools">
+        <summary>Explorar mapa</summary>
         <div className="grid gap-3 lg:grid-cols-[auto_minmax(0,1fr)] lg:items-center">
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
               onClick={locateMe}
               disabled={!mapReady || locationBusy || searchBusy}
-              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-emerald-900 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-emerald-800 active:scale-[.98] disabled:cursor-not-allowed disabled:opacity-50"
+              className="btn btn-secondary"
             >
               <span aria-hidden="true">⌖</span>
               {locationBusy ? "Localizando…" : "Usar minha localização"}
@@ -270,9 +256,9 @@ export default function RouteMap({ points }: { points?: [number, number][] }) {
               type="button"
               onClick={returnToScenario}
               disabled={!mapReady || locationBusy || searchBusy}
-              className="inline-flex min-h-11 items-center justify-center rounded-xl border border-emerald-900/20 bg-white px-4 py-2 text-sm font-semibold text-emerald-950 transition-colors hover:bg-emerald-50 active:scale-[.98] disabled:cursor-not-allowed disabled:opacity-50"
+              className="btn btn-secondary"
             >
-              Cenário de São Paulo
+              Voltar ao cenário de São Paulo
             </button>
           </div>
 
@@ -289,12 +275,12 @@ export default function RouteMap({ points }: { points?: [number, number][] }) {
               value={city}
               onChange={(event) => setCity(event.target.value)}
               placeholder="Buscar cidade (ex.: Campinas, SP)…"
-              className="min-h-11 min-w-0 rounded-xl border border-emerald-950/15 bg-white px-3 text-sm text-emerald-950 placeholder:text-emerald-950/45 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime-700"
+              className="map-search"
             />
             <button
               type="submit"
               disabled={!mapReady || searchBusy || locationBusy || city.trim().length < 2}
-              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-lime-300 px-4 py-2 text-sm font-bold text-emerald-950 transition-colors hover:bg-lime-200 active:scale-[.98] disabled:cursor-not-allowed disabled:opacity-50"
+              className="btn btn-secondary"
             >
               {searchBusy ? "Buscando…" : "Buscar cidade"}
               <span aria-hidden="true">⌕</span>
@@ -319,7 +305,7 @@ export default function RouteMap({ points }: { points?: [number, number][] }) {
                     type="button"
                     onClick={() => focusMap(result.geometry.coordinates[1], result.geometry.coordinates[0], label, 11)}
                     disabled={!mapReady}
-                    className="flex min-h-12 w-full items-center justify-between gap-3 rounded-xl border border-emerald-950/10 bg-emerald-50/70 px-3 py-2 text-left text-sm font-semibold text-emerald-950 transition-colors hover:border-emerald-800/30 hover:bg-emerald-50 active:scale-[.99] disabled:opacity-50"
+                    className="btn btn-secondary w-full justify-between text-left"
                   >
                     <span className="min-w-0 break-words">{label}</span>
                     <span aria-hidden="true" className="shrink-0 text-emerald-700">↗</span>
@@ -329,19 +315,7 @@ export default function RouteMap({ points }: { points?: [number, number][] }) {
             })}
           </ul>
         )}
-      </div>
-
-      <div
-        ref={element}
-        role="region"
-        aria-label="Mapa de doadores, destinos e rota"
-        aria-busy={!mapReady}
-        className="isolate h-72 w-full overflow-hidden rounded-2xl bg-emerald-50 shadow-sm sm:h-80 lg:h-[430px]"
-      />
-      <figcaption className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-1 text-xs leading-5 text-emerald-950/65 sm:text-sm">
-        <span>Verde: doadores · Âmbar: distribuição · Azul: localização selecionada.</span>
-        <span>Locais da operação são fictícios e pertencem ao cenário de São Paulo.</span>
-      </figcaption>
+      </details>
     </figure>
   );
 }

@@ -49,7 +49,7 @@ export async function listStoredScenario(scenario: string) {
     .where(eq(donations.scenarioId, scenario)).orderBy(desc(donations.createdAt)).limit(120);
   const routeIds = [...new Set(rows.flatMap((row) => row.routes ? [row.routes.id] : []))];
   const stops = routeIds.length ? await db.select({
-    routeId: routeStops.routeId, action: routeStops.action, name: organizations.name,
+    routeId: routeStops.routeId, action: routeStops.action, name: organizations.name, lotId: routeStops.donationId,
   }).from(routeStops).innerJoin(organizations, eq(organizations.id, routeStops.organizationId))
     .where(inArray(routeStops.routeId, routeIds)).orderBy(routeStops.position) : [];
   return rows.filter((row) => row.donations.status !== "rejected").map((row) => {

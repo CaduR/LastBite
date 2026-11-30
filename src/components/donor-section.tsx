@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+import { type registerDonation } from "./workspace-state";
 import { type FormEvent } from "react";
 import { donors, examples, donationInput, type DonationInput } from "@/lib/demo";
 
@@ -18,148 +20,90 @@ interface DonorFormSectionProps {
   setMode: (val: DonationInput["delivery_mode"]) => void;
   preparedAt: string;
   setPreparedAt: (val: string) => void;
+  triage?: { result: Awaited<ReturnType<typeof registerDonation>>; lotId?: string };
+  progress: string;
+  message: string;
   onSubmit: (event: FormEvent<HTMLFormElement>) => void;
 }
 
+
+const examplePortions = { accepted: 30, rejected: 20, express: 30, bakery: 45, produce: 70 };
+
 export function DonorFormSection({
-  ready,
-  busy,
-  donorIndex,
-  setDonorIndex,
-  example,
-  setExample,
-  description,
-  setDescription,
-  portions,
-  setPortions,
-  mode,
-  setMode,
-  preparedAt,
-  setPreparedAt,
-  onSubmit,
+  ready, busy, donorIndex, setDonorIndex, example, setExample, description, setDescription,
+  portions, setPortions, mode, setMode, preparedAt, setPreparedAt, onSubmit, triage, progress, message,
 }: DonorFormSectionProps) {
   return (
-    <section className="ui-card" style={{ maxWidth: "800px" }}>
-      <h2 className="ui-card-title">Informações do excedente</h2>
-      <p className="ui-card-subtitle">
-        Preencha os dados fictícios para calcular a janela de entrega da simulação.
-      </p>
-
-      <form onSubmit={onSubmit} style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
-        <fieldset
-          disabled={!ready || busy}
-          style={{
-            border: "none",
-            padding: 0,
-            margin: 0,
-            display: "grid",
-            gap: "16px",
-            gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))",
-          }}
-        >
-          <label style={{ display: "flex", flexDirection: "column", gap: "6px", fontSize: "13px", fontWeight: "600" }}>
+    <section className="ui-card task-card" aria-labelledby="donation-title">
+      <h2 id="donation-title" className="ui-card-title">Dados do lote</h2>
+      <p className="ui-card-subtitle">Escolha um exemplo fictício e ajuste os campos antes de avaliar.</p>
+      <form onSubmit={onSubmit} aria-busy={Boolean(progress)}>
+        <fieldset className="donation-fields" disabled={!ready || busy}>
+          <label className="field field-wide">
+            Preencher exemplo
+            <select defaultValue="" onChange={(event) => {
+              const preset = donationInput.shape.example.safeParse(event.target.value);
+              if (!preset.success) return;
+              const key = preset.data;
+              setExample(key);
+              setDescription(examples[key].label);
+              setPortions(examplePortions[key]);
+              setPreparedAt("");
+              setDonorIndex(key === "bakery" ? 1 : key === "produce" ? 4 : 0);
+              setMode("municipal_pickup");
+              event.target.value = "";
+            }}>
+              <option value="">Escolha um exemplo</option>
+              {Object.entries(examples).map(([key, fixture]) => <option key={key} value={key}>{fixture.label}</option>)}
+            </select>
+            <small>Exemplo em uso: {examples[example].label}. Os dados do lote são editáveis.</small>
+          </label>
+          <label className="field field-wide">
             Ponto de origem
-            <select
-              style={{ minHeight: "42px", padding: "8px 12px", borderRadius: "8px", border: "1px solid var(--line)", background: "var(--surface)" }}
-              value={donorIndex}
-              onChange={(event) => setDonorIndex(Number(event.target.value))}
-            >
-              {donors.map((item, index) => (
-                <option key={item.name} value={index}>{item.name}</option>
-              ))}
+            <select value={donorIndex} onChange={(event) => setDonorIndex(Number(event.target.value))}>
+              {donors.map((item, index) => <option key={item.name} value={index}>{item.name}</option>)}
             </select>
           </label>
-
-          <label style={{ display: "flex", flexDirection: "column", gap: "6px", fontSize: "13px", fontWeight: "600" }}>
-            Perfil sintético de simulação
-            <select
-              style={{ minHeight: "42px", padding: "8px 12px", borderRadius: "8px", border: "1px solid var(--line)", background: "var(--surface)" }}
-              value={example}
-              onChange={(e) => {
-                const sel = donationInput.shape.example.safeParse(e.target.value);
-                if (sel.success) setExample(sel.data);
-              }}
-            >
-              {Object.entries(examples).map(([value, fixture]) => (
-                <option key={value} value={value}>{fixture.label}</option>
-              ))}
-            </select>
-          </label>
-
-          <div style={{ gridColumn: "1 / -1", display: "flex", gap: "12px", flexWrap: "wrap" }}>
-            <button
-              type="button"
-              className="btn btn-secondary"
-              onClick={() => {
-                setExample("accepted");
-                setDescription("30 marmitas lacradas com registro fictício de preparo.");
-                setPortions(30);
-                setPreparedAt("");
-              }}
-            >
-              Exemplo aceito (30 refeições)
-            </button>
-            <button
-              type="button"
-              className="btn btn-secondary"
-              onClick={() => {
-                setExample("rejected");
-                setDescription("Refeição preparada sem registro de controle térmico.");
-                setPortions(20);
-                setPreparedAt("");
-              }}
-            >
-              Exemplo recusado na triagem
-            </button>
-          </div>
-
-          <label style={{ gridColumn: "1 / -1", display: "flex", flexDirection: "column", gap: "6px", fontSize: "13px", fontWeight: "600" }}>
+          <label className="field field-wide">
             Descrição do lote
-            <input
-              style={{ minHeight: "42px", padding: "8px 12px", borderRadius: "8px", border: "1px solid var(--line)", background: "var(--surface)" }}
-              value={description}
-              maxLength={160}
-              placeholder="Ex.: 30 marmitas de arroz, feijão e legumes..."
-              onChange={(event) => setDescription(event.target.value)}
-            />
+            <input value={description} maxLength={160} placeholder="Ex.: marmitas de arroz, feijão e legumes" onChange={(event) => setDescription(event.target.value)} />
           </label>
-
-          <label className="grid gap-1 text-sm font-semibold">
-            Preparo no horário local
-            <input className="min-w-0 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 py-2" type="datetime-local" value={preparedAt} onChange={(event) => setPreparedAt(event.target.value)} />
-            <span className="font-normal text-[var(--muted)]">Em branco, usa o horário do cadastro.</span>
-          </label>
-
-          <label style={{ display: "flex", flexDirection: "column", gap: "6px", fontSize: "13px", fontWeight: "600" }}>
+          <label className="field">
             Porções disponíveis
-            <input
-              type="number"
-              min={1}
-              max={120}
-              required
-              style={{ minHeight: "42px", padding: "8px 12px", borderRadius: "8px", border: "1px solid var(--line)", background: "var(--surface)" }}
-              value={portions || ""}
-              onChange={(e) => setPortions(Number(e.target.value))}
-            />
+            <input type="number" min={1} max={120} required value={portions || ""} onChange={(event) => setPortions(Number(event.target.value))} />
           </label>
-
-          <label style={{ display: "flex", flexDirection: "column", gap: "6px", fontSize: "13px", fontWeight: "600" }}>
-            Modalidade logística
-            <select
-              style={{ minHeight: "42px", padding: "8px 12px", borderRadius: "8px", border: "1px solid var(--line)", background: "var(--surface)" }}
-              value={mode}
-              onChange={(e) => setMode(e.target.value === "municipal_pickup" ? "municipal_pickup" : "self_delivery")}
-            >
+          <label className="field">
+            Preparo no horário local
+            <input type="datetime-local" value={preparedAt} aria-describedby="prep-help" onChange={(event) => setPreparedAt(event.target.value)} />
+            <small id="prep-help">Em branco, usa o horário do cadastro.</small>
+          </label>
+          <label className="field field-wide">
+            Modalidade de entrega
+            <select value={mode} onChange={(event) => setMode(event.target.value === "municipal_pickup" ? "municipal_pickup" : "self_delivery")}>
               <option value="municipal_pickup">Coleta municipal</option>
               <option value="self_delivery">Entrega pelo doador</option>
             </select>
           </label>
         </fieldset>
-
-        <button className="btn btn-primary" style={{ alignSelf: "flex-start" }}>
-          Avaliar e submeter oferta
-        </button>
+        <div className="action-row">
+          <button className="btn btn-primary" disabled={!ready || busy}>Avaliar oferta</button>
+          <p className="action-status" role="status">{progress || message || (triage && (triage.result.accepted ? "Oferta aceita na simulação." : "Oferta não elegível na simulação."))}</p>
+        </div>
       </form>
+      {triage && (
+        <section className="state-panel" aria-labelledby="triage-title">
+          <h3 id="triage-title">Resultado da triagem demonstrativa</h3>
+          <dl className="result-details">
+            <div><dt>Resultado</dt><dd>{triage.result.accepted ? "Aceita no cenário" : "Não elegível no cenário"}</dd></div>
+            {triage.result.accepted && <div><dt>Janela estimada</dt><dd>{triage.result.minutes} min</dd></div>}
+            <div><dt>Risco no cenário</dt><dd>{triage.result.risk}</dd></div>
+            <div><dt>Motivo</dt><dd>{triage.result.reason}</dd></div>
+            <div><dt>Orientação para a simulação</dt><dd>{triage.result.transport}</dd></div>
+          </dl>
+          <small>A triagem usa um cenário fictício e não constitui autorização sanitária.</small>
+          {triage.lotId && <div><Link className="btn btn-secondary" href={`/central#lote-${triage.lotId}`}>Ver lote na Central</Link></div>}
+        </section>
+      )}
     </section>
   );
 }

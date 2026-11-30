@@ -1,11 +1,11 @@
 import { useSyncExternalStore } from "react";
-import { type Donation, type DonationInput } from "@/lib/demo";
+import { donors, type Donation, type DonationInput } from "@/lib/demo";
 import type { RouteEstimate } from "@/lib/osrm";
 
 export type PlannedRoute = RouteEstimate & {
   destination: string;
   dropoffAt: string;
-  stops: { action: string; name: string }[];
+  stops: { action: string; name: string; lotId?: string | null; lotIds?: string[] }[];
 };
 
 export type Lot = Donation & {
@@ -91,7 +91,7 @@ export function registerDonation(input: DonationInput) {
 export function toLot(input: DonationInput, result: Awaited<ReturnType<typeof registerDonation>>): Lot {
   return {
     ...input,
-    id: crypto.randomUUID(),
+    id: result.persistedId ?? crypto.randomUUID(),
     createdAt: Date.now(),
     expiresAt: result.expiresAt,
     persistedId: result.persistedId,
@@ -110,4 +110,22 @@ export function calculateAllocations(lots: Lot[], except: string, now: number) {
     totals[point] = (totals[point] ?? 0) + lot.portions;
   }
   return totals;
+}
+
+export function lotLabel(lot: Lot) {
+  return `Lote ${(lot.persistedId ?? lot.id).slice(0, 8).toUpperCase()}`;
+}
+
+export function lotOrigin(lot: Lot) {
+  return donors[lot.donorIndex ?? 0]?.name ?? "Doador fictício";
+}
+
+export function lotStatus(lot: Lot, now: number) {
+  if (lot.delivered) return "Recebido";
+  if (isExpired(lot, now)) return "Expirado";
+  return lot.route ? "A caminho" : "Aguardando rota";
+}
+
+export function minutesLeft(deadline: string, reference: number) {
+  return Math.ceil((Date.parse(deadline) - reference) / 60_000);
 }

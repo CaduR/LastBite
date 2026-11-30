@@ -3,7 +3,7 @@ import { canDeliver, destinations, donationInput, donors, examples } from "@/lib
 import { estimateRoute, getRoute } from "@/lib/osrm";
 import { getStoredDonation, listStoredScenario, storeRoute } from "@/db/demo-store";
 
-const lotInput = donationInput.extend({ expiresAt: z.iso.datetime(), persistedId: z.uuid().optional() });
+const lotInput = donationInput.extend({ expiresAt: z.iso.datetime(), id: z.uuid().optional(), persistedId: z.uuid().optional() });
 const requestSchema = lotInput.extend({
   companions: z.array(lotInput).max(2).optional(),
   allocated: z.record(z.string().max(80), z.number().int().nonnegative()).optional(),
@@ -40,6 +40,7 @@ export async function POST(request: Request) {
     const record = records[index];
     const donorIndex = record ? Number(record.donorId.slice(-2)) - 1 : lot.donorIndex ?? 0;
     return {
+      lotId: record?.id ?? lot.id,
       donor: donors[donorIndex] ?? donors[0],
       portions: record?.portions ?? lot.portions,
       mode: record?.deliveryMode ?? lot.delivery_mode,
@@ -76,8 +77,8 @@ export async function POST(request: Request) {
       destination: destination.name,
       dropoffAt,
       stops: [
-        ...(pickup ? stops.map((stop) => ({ action: "pickup", name: stop.donor.name })) : []),
-        { action: "dropoff", name: destination.name },
+        ...(pickup ? stops.map((stop) => ({ action: "pickup", name: stop.donor.name, lotId: stop.lotId })) : []),
+        { action: "dropoff", name: destination.name, lotIds: stops.flatMap((stop) => stop.lotId ? [stop.lotId] : []) },
       ],
     });
   }

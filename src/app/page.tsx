@@ -11,7 +11,7 @@ const steps = [
   },
   {
     title: "Distribuição monitorada",
-    detail: "A rota assegura a entrega dentro da janela segura de consumo de cada lote.",
+    detail: "A central compara a previsão de chegada com a janela estimada de cada lote.",
   },
 ];
 
@@ -29,7 +29,7 @@ export default function Home() {
             <a href="#impacto">Impacto</a>
           </nav>
           <Link href="/acesso" className="btn btn-primary">
-            Entrar na plataforma
+            Abrir demo
           </Link>
         </div>
       </header>
@@ -37,14 +37,14 @@ export default function Home() {
       <section className="landing-hero-stage" aria-labelledby="hero-title">
         <div className="hero-stage-inner">
           <h1 id="hero-title" className="hero-headline">
-            Alimentos resgatados com rota inteligente e entrega no prazo.
+            Do excedente à entrega, antes que o tempo acabe.
           </h1>
           <p className="hero-lead">
-            Conectamos excedentes de cozinhas e mercados a pontos de distribuição comunitária com controle estrito de perecibilidade.
+            Simule a distribuição de excedentes alimentares. Cadastre um lote, encontre um destino e acompanhe a chegada estimada.
           </p>
           <div className="hero-action-row">
             <Link href="/acesso" className="btn btn-primary">
-              Acessar demonstração
+              Explorar demonstração
             </Link>
             <a href="#como-funciona" className="btn btn-secondary">
               Ver funcionamento
@@ -58,25 +58,25 @@ export default function Home() {
             </div>
             <div className="workbench-grid">
               <div className="workbench-cell">
-                <h2 className="workbench-cell-title">Oferta identificada</h2>
+                <h2 className="workbench-cell-title">30 porções</h2>
                 <p className="workbench-cell-desc">
                   30 marmitas lacradas registradas por cozinha comercial com janela de 120 minutos.
                 </p>
-                <span className="workbench-cell-meta">Lote triado e aceito</span>
+                <span className="workbench-cell-meta">Janela simulada de 120 min</span>
               </div>
               <div className="workbench-cell">
-                <h2 className="workbench-cell-title">Destino pareado</h2>
+                <h2 className="workbench-cell-title">Cozinha comunitária</h2>
                 <p className="workbench-cell-desc">
                   Cozinha Comunitária selecionada por capacidade disponível e proximidade geográfica.
                 </p>
-                <span className="workbench-cell-meta">Distância: 4.8 km</span>
+                <span className="workbench-cell-meta">Destino a 4,8 km</span>
               </div>
               <div className="workbench-cell">
-                <h2 className="workbench-cell-title">Previsão no destino</h2>
+                <h2 className="workbench-cell-title">18 min de trajeto</h2>
                 <p className="workbench-cell-desc">
-                  Tempo estimado de trânsito em 18 minutos, com folga garantida para distribuição.
+                  Previsão de chegada ao destino neste exemplo fictício.
                 </p>
-                <span className="workbench-cell-meta">Entregue no prazo</span>
+                <span className="workbench-cell-meta">Dentro da janela simulada</span>
               </div>
             </div>
           </div>
@@ -125,7 +125,7 @@ export default function Home() {
             <p>
               dos alimentos desperdiçados mundialmente em 2022 vieram de serviços de alimentação, conforme apurado pelo PNUMA.
             </p>
-            <small>Food Waste Index Report 2024 · Contexto global de referência</small>
+            <small>Contexto global · Food Waste Index Report 2024</small>
           </div>
         </div>
       </section>
@@ -136,7 +136,7 @@ export default function Home() {
           <p>Explore os perfis de doador, central de distribuição e ponto de recebimento.</p>
         </div>
         <Link href="/acesso" className="btn">
-          Iniciar navegação
+          Explorar demonstração
         </Link>
       </section>
 

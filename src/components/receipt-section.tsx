@@ -1,84 +1,72 @@
 "use client";
 
-import { type Lot, type PlannedRoute, isExpired, timeFormatter } from "./workspace-state";
 import Link from "next/link";
+import { type Lot, lotLabel, lotOrigin, lotStatus, timeFormatter } from "./workspace-state";
 
 interface ReceiptSectionProps {
   received: Lot[];
   lots: Lot[];
-  selectedId?: string;
+  donation?: Lot;
   onSelect: (id: string) => void;
-  route?: PlannedRoute;
-  delivered?: boolean;
-  expired: boolean;
   now: number;
   busy: boolean;
+  progress: string;
+  message: string;
   onConfirm: () => void;
 }
 
-export function ReceiptSection({
-  received,
-  lots,
-  selectedId,
-  onSelect,
-  route,
-  delivered,
-  expired,
-  now,
-  busy,
-  onConfirm,
-}: ReceiptSectionProps) {
-  return (
-    <section className="ui-card" style={{ maxWidth: "800px" }}>
-      <h2 className="ui-card-title">Confirmação de recebimento</h2>
-      <p className="ui-card-subtitle">Confirme a chegada de um lote fictício para atualizar o estoque do cenário.</p>
-      {lots.length > 0 && (
-        <label className="mb-5 grid gap-1">
-          Lote para recebimento
-          <select className="rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 py-2" value={selectedId ?? ""} disabled={busy} onChange={(event) => onSelect(event.target.value)}>
-            {lots.map((lot) => (
-              <option key={lot.id} value={lot.id}>
-                {lot.route?.destination} · {lot.portions} porções · {lot.delivered ? "Recebido" : isExpired(lot, now) ? "Expirado" : "Aguardando recebimento"}
-              </option>
-            ))}
-          </select>
-        </label>
-      )}
+export function ReceiptSection({ received, lots, donation, onSelect, now, busy, progress, message, onConfirm }: ReceiptSectionProps) {
+  const route = donation?.route;
+  const status = donation && lotStatus(donation, now);
+  const stock = received.reduce<Record<string, number>>((totals, lot) => {
+    if (lot.route) totals[lot.route.destination] = (totals[lot.route.destination] ?? 0) + lot.portions;
+    return totals;
+  }, {});
 
-      {received.length > 0 && (
-        <div style={{ marginBottom: "24px", padding: "16px", borderRadius: "10px", background: "var(--surface-subtle)", border: "1px solid var(--line)" }}>
-          <strong style={{ display: "block", fontSize: "13px", marginBottom: "8px", color: "var(--ink)" }}>
-            Total recebido no cenário:
-          </strong>
-          <ul style={{ margin: 0, paddingLeft: "18px", fontSize: "13px", color: "var(--ink-secondary)" }}>
-            {Object.entries(
-              received.reduce<Record<string, number>>((stock, lot) => {
-                if (lot.route) stock[lot.route.destination] = (stock[lot.route.destination] ?? 0) + lot.portions;
-                return stock;
-              }, {}),
-            ).map(([point, stock]) => (
-              <li key={point}>{point}: {stock} porções</li>
-            ))}
-          </ul>
+  return (
+    <section className="ui-card task-card" aria-labelledby="receipts-title">
+      <h2 id="receipts-title" className="ui-card-title">Entregas do cenário</h2>
+      {route && donation ? (
+        <>
+          <label className="field">
+            Lote para consultar
+            <select value={donation.id} disabled={busy} onChange={(event) => onSelect(event.target.value)}>
+              {(["A caminho", "Recebido", "Expirado"] as const).map((group) => {
+                const items = lots.filter((lot) => lotStatus(lot, now) === group);
+                return items.length > 0 && (
+                  <optgroup key={group} label={group === "Recebido" ? "Recebidas" : group === "Expirado" ? "Expiradas" : group}>
+                    {items.map((lot) => (
+                      <option key={lot.id} value={lot.id}>{lotLabel(lot)} · {lotOrigin(lot)} · {lot.portions} porções · {lot.route?.destination}</option>
+                    ))}
+                  </optgroup>
+                );
+              })}
+            </select>
+          </label>
+          <div className="state-panel">
+            <span className="status-chip">{status}</span>
+            <h3>{route.destination}</h3>
+            <p>{lotLabel(donation)} · {lotOrigin(donation)} · {donation.portions} porções</p>
+            {status === "A caminho" && <p>Chegada estimada às {timeFormatter.format(new Date(route.dropoffAt))} · Limite às {timeFormatter.format(new Date(donation.expiresAt))}</p>}
+            {status === "Expirado" && <p>A janela estimada do lote terminou às {timeFormatter.format(new Date(donation.expiresAt))}.</p>}
+            {donation.delivered && <p>{donation.portions} porções adicionadas ao estoque{donation.deliveredAt && ` às ${timeFormatter.format(new Date(donation.deliveredAt))}`}.</p>}
+            {status === "A caminho" && <button className="btn btn-primary" disabled={busy} onClick={onConfirm}>Confirmar recebimento</button>}
+          </div>
+        </>
+      ) : (
+        <div className="state-panel">
+          <strong>Nenhuma entrega planejada</strong>
+          <p>Planeje uma rota na Central para acompanhar o lote aqui.</p>
+          <Link className="btn btn-primary" href="/central">Abrir Central</Link>
         </div>
       )}
-
-      <div style={{ padding: "20px", borderRadius: "12px", border: "1px solid var(--line)", background: route ? "var(--accent-light)" : "var(--surface-subtle)", marginBottom: "20px" }}>
-        <strong style={{ display: "block", fontSize: "15px", color: "var(--ink)" }}>
-          {route ? route.destination : "Nenhuma entrega a caminho"}
-        </strong>
-        <span style={{ fontSize: "13px", color: "var(--muted)" }}>
-          {expired ? "A janela deste lote expirou." : route ? `Previsão de desembarque às ${timeFormatter.format(new Date(route.dropoffAt))}` : "Aguardando planejamento pela Central."}
-        </span>
-      </div>
-
-      {route ? <button
-        className="btn btn-primary"
-        disabled={expired || delivered || busy}
-        onClick={onConfirm}
-      >
-        {delivered ? "Recebimento confirmado" : "Confirmar chegada do lote"}
-      </button> : <Link className="btn btn-secondary" href="/central">Abrir Central logística</Link>}
+      <p className="action-status" role="status">{progress || message}</p>
+      {Object.keys(stock).length > 0 && (
+        <div className="state-panel">
+          <h3>Estoque confirmado</h3>
+          <ul className="stop-list">{Object.entries(stock).map(([point, portions]) => <li key={point}>{point} · {portions} porções</li>)}</ul>
+        </div>
+      )}
     </section>
   );
 }
