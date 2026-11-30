@@ -63,3 +63,12 @@ Sem URL/contas, teste de banco, migração, IA, OSRM e mapa real permanecem pend
 ## Memória e recuperação
 
 Contrato de memória: este arquivo aponta para `PRODUCT.md`, `AGENTS.md` e os documentos canônicos em `docs/`; estes arquivos versionados são a fonte portátil. Verificar conteúdo atual antes de confiar em notas anteriores; substituir conclusões antigas quando código/configuração mudarem. Invalidar evidência após atualização de dependência, toolkit, instruções ou cliente. Smoke de recuperação: consultar as regras sintéticas de `PRODUCT.md` e confirmar `delivery_mode` separado de `route_stops.action`, datas `TIMESTAMPTZ`, fallback OSRM de 4 s e triagem determinística/limitada; marcar observado somente após leitura ou execução registrada.
+
+
+## Habilitar a operação em Bauru
+
+- Use o PostgreSQL configurado para o ambiente aprovado e aplique a migração 0004 antes de abrir o piloto. Para a operação real, use um ambiente separado do teste público.
+- Configure o segredo LASTBITE_PILOT_ADMIN_KEY somente no servidor. Use no mínimo 32 caracteres aleatórios de alfabeto base64url.
+- Entre em /operacao com a chave da Central. Cadastre e convide o restaurante, o receptor que confirmou a participação e a equipe de coleta, se aplicável. Envie cada chave de acesso em privado. Revogue as chaves de organizações que deixarem a operação.
+- Teste a primeira oferta em sessões independentes. Recebedor aceita, transporte assume e registra retirada quando houver coleta, receptor confirma a chegada e restaurante atualiza a lista para conferir o histórico. Teste também dois transportadores tentando assumir a mesma oferta.
+- A página /rede está pública, usa fontes públicas de locais de ajuda e não precisa de banco. A consulta ao OpenStreetMap usa apenas as coordenadas aproximadas do centro da cidade ou da área navegada, em uma região de aproximadamente 15 km em cada direção. A localização do dispositivo só reposiciona o mapa e não aciona essa consulta.

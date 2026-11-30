@@ -2,16 +2,16 @@ import Link from "next/link";
 
 const steps = [
   {
-    title: "Registro do excedente",
-    detail: "O doador informa porções, horário e tipo de alimento para avaliação imediata.",
+    title: "Restaurante",
+    detail: "Registra o alimento, as porções, a disponibilidade e escolhe um receptor parceiro.",
   },
   {
-    title: "Pareamento logístico",
-    detail: "A central cruza capacidade de atendimento e prioriza lotes pelo prazo de validade.",
+    title: "Organização receptora",
+    detail: "Avalia cada oferta e registra o aceite ou a recusa antes de qualquer movimentação.",
   },
   {
-    title: "Distribuição monitorada",
-    detail: "A central compara a previsão de chegada com a janela estimada de cada lote.",
+    title: "Entrega e recebimento",
+    detail: "O restaurante entrega ou uma equipe coleta. O receptor confirma a chegada e o histórico fica disponível aos parceiros.",
   },
 ];
 
@@ -25,70 +25,67 @@ export default function Home() {
             <span>lastbite</span>
           </Link>
           <nav className="site-nav" aria-label="Navegação principal">
-            <a href="#como-funciona">Como funciona</a>
-            <a href="#impacto">Impacto</a>
+            <a href="#como-funciona">Para organizações</a>
+            <Link href="/rede">Rede de ajuda</Link>
           </nav>
           <Link href="/acesso" className="btn btn-primary">
-            Abrir demo
+            Área de parceiros
           </Link>
         </div>
       </header>
 
       <section className="landing-hero-stage" aria-labelledby="hero-title">
         <div className="hero-stage-inner">
+          <p className="demo-label">Operação inicial em Bauru · SP</p>
           <h1 id="hero-title" className="hero-headline">
             Do excedente à entrega, antes que o tempo acabe.
           </h1>
           <p className="hero-lead">
-            Simule a distribuição de excedentes alimentares. Cadastre um lote, encontre um destino e acompanhe a chegada estimada.
+            Restaurantes e organizações parceiras coordenam ofertas, aceite, coleta ou entrega e confirmação de recebimento em um único fluxo.
           </p>
           <div className="hero-action-row">
             <Link href="/acesso" className="btn btn-primary">
-              Explorar demonstração
+              Acessar operação
             </Link>
-            <a href="#como-funciona" className="btn btn-secondary">
-              Ver funcionamento
-            </a>
+            <Link href="/rede" className="btn btn-secondary">Encontrar locais de ajuda</Link>
           </div>
 
-          <div className="hero-workbench-preview" role="region" aria-label="Prévia da operação logística">
+          <section className="hero-workbench-preview" role="region" aria-labelledby="operation-flow-title">
             <div className="workbench-bar">
-              <span>Fluxo operacional simulado</span>
-              <span>Cenário de teste · Dados fictícios</span>
+              <span id="operation-flow-title">Fluxo de doação</span>
+              <span>Oferta · Aceite · Recebimento</span>
             </div>
             <div className="workbench-grid">
               <div className="workbench-cell">
-                <h2 className="workbench-cell-title">30 porções</h2>
+                <h2 className="workbench-cell-title">1. Registrar a oferta</h2>
                 <p className="workbench-cell-desc">
-                  30 marmitas lacradas registradas por cozinha comercial com janela de 120 minutos.
+                  Informe alimento, porções, horário disponível, prazo e receptor parceiro.
                 </p>
-                <span className="workbench-cell-meta">Janela simulada de 120 min</span>
+                <span className="workbench-cell-meta">Restaurante</span>
               </div>
               <div className="workbench-cell">
-                <h2 className="workbench-cell-title">Cozinha comunitária</h2>
+                <h2 className="workbench-cell-title">2. Confirmar o aceite</h2>
                 <p className="workbench-cell-desc">
-                  Cozinha Comunitária selecionada por capacidade disponível e proximidade geográfica.
+                  A organização receptora avalia as condições e registra sua decisão.
                 </p>
-                <span className="workbench-cell-meta">Destino a 4,8 km</span>
+                <span className="workbench-cell-meta">Organização receptora</span>
               </div>
               <div className="workbench-cell">
-                <h2 className="workbench-cell-title">18 min de trajeto</h2>
+                <h2 className="workbench-cell-title">3. Registrar a entrega</h2>
                 <p className="workbench-cell-desc">
-                  Previsão de chegada ao destino neste exemplo fictício.
+                  Acompanhe a entrega ou coleta e confirme o recebimento no destino.
                 </p>
-                <span className="workbench-cell-meta">Dentro da janela simulada</span>
+                <span className="workbench-cell-meta">Histórico compartilhado</span>
               </div>
             </div>
-          </div>
+          </section>
         </div>
       </section>
 
       <section className="content-section" id="como-funciona">
-        <h2 className="section-headline">
-          Logística focada em tempo de consumo
-        </h2>
+        <h2 className="section-headline">Responsabilidades claras para cada parceiro</h2>
         <p className="section-lead">
-          Operação transparente com dados estruturados para doadores, centrais de triagem e beneficiários.
+          O LastBite organiza o registro e o acompanhamento. Cada organização decide sobre a oferta e confirma suas próprias etapas.
         </p>
 
         <div className="features-grid">
@@ -132,21 +129,21 @@ export default function Home() {
 
       <section className="landing-cta-block">
         <div>
-          <h2>Pronto para testar a logística?</h2>
-          <p>Explore os perfis de doador, central de distribuição e ponto de recebimento.</p>
+          <h2>Procura um serviço de apoio na sua cidade?</h2>
+          <p>Consulte locais públicos de ajuda por município e confira diretamente as informações da instituição.</p>
         </div>
-        <Link href="/acesso" className="btn">
-          Explorar demonstração
+        <Link href="/rede" className="btn">
+          Abrir rede de ajuda
         </Link>
       </section>
 
       <footer className="site-footer">
         <div className="site-footer-inner">
           <Link className="brand-wordmark" href="/">
-            <span className="brand-icon">L</span>
+            <span className="brand-icon" aria-hidden="true">L</span>
             <span>lastbite</span>
           </Link>
-          <span>Demonstração do Hack Brasil 2026 com dados sintéticos e estimativas logísticas.</span>
+          <span>Operação piloto em Bauru · Confirme disponibilidade e horários com cada instituição.</span>
           <a href="https://hackbrasil.com" target="_blank" rel="noreferrer">
             Hack Brasil
           </a>

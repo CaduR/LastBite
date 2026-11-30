@@ -3,8 +3,8 @@ import "./globals.css";
 import "leaflet/dist/leaflet.css";
 
 export const metadata: Metadata = {
-  title: "LastBite — do excedente à entrega",
-  description: "Uma demonstração de logística para conectar excedentes alimentares a pontos de distribuição, com dados sintéticos.",
+  title: "LastBite — operação de doações",
+  description: "Coordene ofertas de alimentos, aceite, coleta ou entrega e confirmação de recebimento com organizações parceiras.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

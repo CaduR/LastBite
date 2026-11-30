@@ -4,9 +4,11 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { CircleMarker, LatLngBounds, Map as LeafletMap, Polyline } from "leaflet";
 import { donors, destinations } from "@/lib/demo";
 
+import { bauru, type HelpArea } from "@/lib/public-help";
+import { PublicHelpLayer } from "./public-help-layer";
 import { cityLabel, isCityFeature, type CityFeature } from "./route-map-city";
 
-export default function RouteMap({ points }: { points?: [number, number][] }) {
+export default function RouteMap({ points, publicOnly = false }: { points?: [number, number][]; publicOnly?: boolean }) {
   const element = useRef<HTMLDivElement>(null);
   const mapRef = useRef<LeafletMap | null>(null);
   const leafletRef = useRef<typeof import("leaflet") | null>(null);
@@ -23,6 +25,7 @@ export default function RouteMap({ points }: { points?: [number, number][] }) {
   const [locationBusy, setLocationBusy] = useState(false);
   const [searchBusy, setSearchBusy] = useState(false);
   const [city, setCity] = useState("");
+  const [helpArea, setHelpArea] = useState<HelpArea | null>(publicOnly ? bauru : null);
   const [results, setResults] = useState<CityFeature[]>([]);
   const [message, setMessage] = useState("");
 
@@ -44,8 +47,9 @@ export default function RouteMap({ points }: { points?: [number, number][] }) {
         .on("tileload", () => setTilesFailed(false))
         .addTo(map);
       const bounds = L.latLngBounds([]);
+      if (publicOnly) bounds.extend([bauru.lat, bauru.lon]);
       for (const [locations, symbol, kind] of [[donors, "D", "Doador"], [destinations, "P", "Ponto de distribuição"]] as const) {
-        for (const location of locations) {
+        for (const location of publicOnly ? [] : locations) {
           const [lon, lat] = location.coordinates;
           const label = document.createElement("span");
           label.textContent = `${kind}: ${location.name}`;
@@ -59,7 +63,8 @@ export default function RouteMap({ points }: { points?: [number, number][] }) {
         }
       }
       scenarioBoundsRef.current = bounds;
-      map.fitBounds(bounds, { padding: [32, 32], maxZoom: 15, animate: false });
+      if (publicOnly) map.setView([bauru.lat, bauru.lon], 12);
+      else map.fitBounds(bounds, { padding: [32, 32], maxZoom: 15, animate: false });
       setMapStatus("ready");
     }).catch(() => {
       if (active) setMapStatus("error");
@@ -75,7 +80,7 @@ export default function RouteMap({ points }: { points?: [number, number][] }) {
       leafletRef.current = null;
       scenarioBoundsRef.current = null;
     };
-  }, []);
+  }, [publicOnly]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -130,6 +135,7 @@ export default function RouteMap({ points }: { points?: [number, number][] }) {
     navigator.geolocation.getCurrentPosition(
       ({ coords }) => {
         setLocationBusy(false);
+        setHelpArea(null);
         focusMap(coords.latitude, coords.longitude, "Sua localização", 13);
       },
       (error) => {
@@ -158,7 +164,9 @@ export default function RouteMap({ points }: { points?: [number, number][] }) {
       animate: !window.matchMedia("(prefers-reduced-motion: reduce)").matches,
       duration: 0.22,
     });
-    setMessage("Mapa voltou ao cenário fictício de São Paulo.");
+    setHelpArea(publicOnly ? { ...bauru } : null);
+    if (publicOnly) map.setView([bauru.lat, bauru.lon], 12);
+    setMessage(publicOnly ? "Mapa voltou para Bauru." : "Mapa voltou ao cenário de São Paulo.");
   }
 
   function searchCity(event: FormEvent<HTMLFormElement>) {
@@ -232,14 +240,14 @@ export default function RouteMap({ points }: { points?: [number, number][] }) {
   return (
     <figure className="space-y-3">
       <div className="map-frame">
-        <div ref={element} role="region" aria-label="Mapa de doadores, destinos e rota" aria-busy={mapStatus === "loading"} className="map-canvas" />
+        <div ref={element} role="region" aria-label={publicOnly ? "Mapa público de locais de ajuda no Brasil" : "Mapa de doadores, destinos e rota"} aria-busy={mapStatus === "loading"} className="map-canvas" />
         {!mapReady && <p className="map-notice" role="status">{mapStatus === "loading" ? "Carregando mapa…" : "Mapa indisponível. Consulte a lista de paradas."}</p>}
       </div>
       <figcaption className="map-legend">
-        D · Doador &nbsp; P · Ponto de distribuição &nbsp; Linha azul · Rota estimada
+        {helpArea ? "Locais públicos de ajuda · Marcador +" : publicOnly ? "Escolha uma cidade para consultar locais públicos de ajuda." : "Cenário de São Paulo · D: doador fictício · P: destino fictício"}
         {tilesFailed && <p role="status">Falha ao carregar o mapa de fundo. Consulte as paradas para acompanhar a rota.</p>}
       </figcaption>
-      <details className="disclosure map-tools">
+      <details className="disclosure map-tools" open={publicOnly || undefined}>
         <summary>Explorar mapa</summary>
         <div className="grid gap-3 lg:grid-cols-[auto_minmax(0,1fr)] lg:items-center">
           <div className="flex flex-wrap gap-2">
@@ -258,7 +266,7 @@ export default function RouteMap({ points }: { points?: [number, number][] }) {
               disabled={!mapReady || locationBusy || searchBusy}
               className="btn btn-secondary"
             >
-              Voltar ao cenário de São Paulo
+              {publicOnly ? "Voltar para Bauru" : "Voltar ao cenário de São Paulo"}
             </button>
           </div>
 
@@ -303,7 +311,11 @@ export default function RouteMap({ points }: { points?: [number, number][] }) {
                 <li key={`${label}-${index}`}>
                   <button
                     type="button"
-                    onClick={() => focusMap(result.geometry.coordinates[1], result.geometry.coordinates[0], label, 11)}
+                    onClick={() => {
+                      const [lon, lat] = result.geometry.coordinates;
+                      focusMap(lat, lon, label, 12);
+                      setHelpArea({ lat, lon, name: label });
+                    }}
                     disabled={!mapReady}
                     className="btn btn-secondary w-full justify-between text-left"
                   >
@@ -316,6 +328,7 @@ export default function RouteMap({ points }: { points?: [number, number][] }) {
           </ul>
         )}
       </details>
+      {helpArea && <PublicHelpLayer area={helpArea} followMap={publicOnly} mapRef={mapRef} leafletRef={leafletRef} mapReady={mapReady} />}
     </figure>
   );
 }

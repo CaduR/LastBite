@@ -544,42 +544,6 @@ button, a, input, select {
   line-height: 1.5;
 }
 
-/* Role list in access page */
-.role-grid {
-  display: grid;
-  gap: 12px;
-}
-.role-entry {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 18px 20px;
-  border-radius: 12px;
-  border: 1px solid var(--line);
-  background: var(--surface);
-  text-decoration: none;
-  transition: border-color 150ms ease, background-color 150ms ease;
-}
-.role-entry:hover {
-  border-color: var(--line-strong);
-  background: var(--surface-subtle);
-}
-.role-entry-info strong {
-  display: block;
-  font-size: 15px;
-  font-weight: 700;
-  color: var(--ink);
-}
-.role-entry-info span {
-  font-size: 13px;
-  color: var(--muted);
-}
-.role-entry-arrow {
-  color: var(--accent);
-  font-size: 18px;
-  font-weight: 700;
-}
-
 @media (max-width: 840px) {
   .hero-headline { font-size: clamp(2.25rem, 5.5vw, 3.5rem); }
   .workbench-grid { grid-template-columns: 1fr; }
@@ -587,8 +551,10 @@ button, a, input, select {
   .impact-panel { grid-template-columns: 1fr; padding: 28px; }
 
   .landing-cta-block { flex-direction: column; align-items: flex-start; padding: 32px; }
+  .landing-cta-block { margin-inline: 16px; }
 
   .workspace-nav-tabs { flex-wrap: wrap; }
+  .site-footer-inner { align-items: flex-start; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -753,7 +719,6 @@ button, a, input, select {
 }
 .map-pin-p { border-radius: 6px; background: #874900; }
 .map-tools > div { margin-block-start: 8px; }
-.role-entry-featured { background: var(--accent-light); border-color: var(--line-strong); }
 .landing-shell .workspace-badge-sim { color: var(--accent); }
 @media (hover: hover) and (pointer: fine) {
   .lot-row:hover { border-color: var(--accent); }
@@ -769,6 +734,9 @@ button, a, input, select {
   .site-nav a { min-height: 44px; align-content: center; }
   .header-container .btn { padding-inline: 12px; }
   .hero-action-row { flex-direction: column; align-items: stretch; gap: 8px; }
+  .landing-cta-block { margin-inline: 16px; margin-block-end: 48px; padding: 24px; }
+  .landing-cta-block h2 { font-size: clamp(1.5rem, 7vw, 2rem); }
+  .site-footer-inner { flex-direction: column; align-items: flex-start; gap: 14px; }
   .workbench-bar { flex-wrap: wrap; gap: 4px 10px; }
   .workspace-topbar-inner { flex-wrap: wrap; padding: 8px 16px; gap: 2px 12px; }
   .workspace-nav-tabs { order: 1; width: 100%; }
@@ -791,3 +759,104 @@ button, a, input, select {
 }
 .reset-dialog::backdrop { background: rgb(18 35 28 / .6); }
 .reset-dialog p { margin-block: 8px 16px; color: var(--ink-secondary); }
+
+
+.operations-entry {
+  width: min(100%, 1120px);
+  margin-inline: auto;
+  padding: clamp(32px, 7vw, 88px) clamp(16px, 4vw, 36px) 48px;
+}
+.operations-entry h1 {
+  margin: 0 0 24px;
+  font-size: clamp(2.25rem, 5vw, 4rem);
+  font-weight: 780;
+  line-height: 1.04;
+  letter-spacing: -.05em;
+}
+.operations-primary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 22px;
+  padding: clamp(20px, 5vw, 42px);
+  border-radius: 18px;
+  background: var(--surface-dark);
+  color: white;
+}
+.operations-primary h2 {
+  font-size: clamp(1.4rem, 3vw, 2.45rem);
+  font-weight: 740;
+  letter-spacing: -.035em;
+  line-height: 1.12;
+}
+.operations-primary p { max-width: 48ch; margin-top: 12px; color: #d0e0d5; }
+.operations-primary .btn { background: #d8f4ab; color: var(--ink); }
+.operations-primary .btn:focus-visible { outline-color: #d8f4ab; }
+.operations-flow { margin-block: 36px; }
+.operations-flow h2 { margin: 0 0 14px; font-size: 1.25rem; font-weight: 740; letter-spacing: -.02em; }
+.operations-flow ol {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.operations-flow li { display: grid; align-content: start; gap: 8px; padding: 18px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.operations-flow li strong { font-size: .9375rem; }
+.operations-flow li span { color: var(--ink-secondary); font-size: .875rem; line-height: 1.5; }
+.operations-tasks {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.operations-task {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  height: 100%;
+  min-height: 44px;
+  padding: 20px;
+  border: 1px solid var(--line-strong);
+  border-radius: 14px;
+  background: var(--surface);
+  text-decoration: none;
+}
+.operations-task strong { display: flex; justify-content: space-between; gap: 8px; font-size: 1.125rem; }
+.operations-task span { color: var(--ink-secondary); font-size: .875rem; }
+.operations-task .operations-role { color: var(--accent); font-weight: 720; }
+.operations-note { margin-top: 20px; color: var(--muted); font-size: .875rem; }
+@media (hover: hover) and (pointer: fine) {
+  .operations-task:hover { background: var(--accent-light); border-color: var(--accent); }
+  .operations-primary .btn:hover { background: white; }
+}
+@media (max-width: 640px) {
+  .operations-tasks { grid-template-columns: minmax(0, 1fr); }
+  .operations-flow ol { grid-template-columns: minmax(0, 1fr); }
+}
+
+
+.operations-code {
+  margin-top: 20px;
+  border-block: 1px solid var(--line-strong);
+  padding-block: 4px;
+}
+.operations-code .action-row { align-items: end; padding-block: 8px 12px; }
+.operations-code-field { flex: 1 1 240px; }
+
+.map-pin-help { background: #095ca5; }
+.public-help-list { display: grid; gap: 6px; }
+.public-help-list h3 { font-size: 1.1rem; font-weight: 750; }
+.public-help-list ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 8px; margin: 8px 0 0; padding: 0; list-style: none; }
+.public-help-list li { display: grid; gap: 6px; padding: 12px; border: 1px solid var(--line-strong); border-radius: 10px; }
+.public-help-list span { color: var(--ink-secondary); font-size: .875rem; }
+
+.pilot-sign-in { align-items: end; }
+
+.public-help-filters { align-items: end; }
+.public-help-filters .field { flex: 1 1 220px; }
+.public-help-refresh { justify-self: start; }

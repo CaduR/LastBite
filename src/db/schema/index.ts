@@ -60,3 +60,4 @@ export const routeStops = pgTable("route_stops", {
   index("route_stops_donation_action_idx").on(table.donationId, table.action),
   index("route_stops_organization_action_idx").on(table.organizationId, table.action),
 ]);
+export { pilotParticipants, pilotOffers, pilotEvents, pilotRole, pilotState, pilotMode } from "./pilot";
