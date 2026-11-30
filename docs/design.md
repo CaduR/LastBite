@@ -13,3 +13,6 @@ A navegação mantém as três áreas visíveis. A Central reúne indicadores, l
 - Manter contraste suficiente e não usar cor como único indicador de risco/estado.
 - Respeitar movimento reduzido e garantir resumo textual equivalente para mapa e rota.
 - Em telas estreitas, priorizar tarefas e prazos antes do mapa; evitar depender de interação exclusiva no mapa.
+- Solicitar a localização do navegador somente depois de a pessoa acionar o controle; informar que a coordenada não é salva pelo LastBite e que o serviço de mapas recebe solicitações dos tiles visíveis.
+- A busca por cidade é manual, sem autocomplete; seus resultados aparecem como botões acessíveis, com estado de carregamento/erro e uma ação para voltar ao cenário demonstrativo.
+- Fornecer link para pular ao conteúdo principal, atalhos acessíveis nas larguras móveis, feedback de pressionamento e alvos de toque confortáveis.

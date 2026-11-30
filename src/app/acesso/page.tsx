@@ -7,7 +7,7 @@ const roles = [
 ];
 
 export default function AccessPage() {
-  return <main className="access-shell">
+  return <main className="access-shell" id="main-content" tabIndex={-1}>
     <header className="access-nav"><Link className="wordmark" href="/"><span className="brand-mark">L</span>lastbite<span className="brand-dot">.</span></Link><span className="access-demo-label"><span className="live-dot" /> AMBIENTE DE DEMONSTRAÇÃO</span></header>
     <section className="access-content"><div className="access-intro"><p className="eyebrow">BEM-VINDO AO LASTBITE</p><h1>Escolha por onde<br />quer <em>começar.</em></h1><p>Entre em um perfil demonstrativo para explorar a operação. Nenhuma conta ou dado real é necessário.</p></div>
       <div className="role-list" aria-label="Perfis de demonstração">{roles.map((role, index) => <Link href={role.href} className="role-card" key={role.href}><span className={`role-icon role-icon-${index}`}>{role.icon}</span><span className="role-copy"><strong>{role.title}</strong><small>{role.detail}</small></span><span className="role-arrow" aria-hidden="true">↗</span></Link>)}

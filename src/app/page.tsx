@@ -8,7 +8,7 @@ const steps = [
 
 export default function Home() {
   return (
-    <main className="landing-shell">
+    <main className="landing-shell" id="main-content" tabIndex={-1}>
       <header className="landing-nav">
         <Link className="wordmark" href="/" aria-label="LastBite, início"><span className="brand-mark">L</span>lastbite<span className="brand-dot">.</span></Link>
         <nav aria-label="Navegação principal"><a href="#como-funciona">Como funciona</a><a href="#impacto">Impacto</a></nav>

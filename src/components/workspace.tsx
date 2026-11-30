@@ -18,6 +18,11 @@ const button = "rounded-lg bg-emerald-900 px-4 py-2 font-semibold text-white dis
 type Lot = Donation & { id: string; createdAt?: number; deliveredAt?: number; persistedId?: string; route?: PlannedRoute; delivered?: boolean };
 const storageKey = "lastbite:lots";
 const empty = "[]";
+const panelCopy = {
+  central: { eyebrow: "PAINEL OPERACIONAL", title: "Central logística", description: "Acompanhe ofertas, encontre destinos e organize entregas dentro do prazo." },
+  doador: { eyebrow: "ÁREA DA EMPRESA", title: "Registrar excedente", description: "Descreva um lote fictício para avaliar elegibilidade e iniciar a redistribuição." },
+  recebimento: { eyebrow: "ÁREA DA ORGANIZAÇÃO", title: "Recebimento e estoque", description: "Acompanhe as entregas planejadas e registre a chegada no ponto de distribuição." },
+} as const;
 const subscribeToHydration = () => () => {};
 function subscribe(listener: () => void) {
   window.addEventListener(storageKey, listener);
@@ -143,12 +148,10 @@ export default function Workspace({ panel }: { panel: "central" | "doador" | "re
   }
 
   return (
-    <main className="min-h-dvh bg-[#f4f4e7] text-emerald-950">
-      <header className="bg-emerald-950 px-6 py-10 text-white">
+    <main id="main-content" tabIndex={-1} className={`min-h-dvh bg-[#f4f4e7] text-emerald-950 workspace workspace-${panel}`}>
+      <header className="workspace-header bg-emerald-950 px-6 py-10 text-white">
         <div className="mx-auto max-w-6xl">
-          <h1 className="text-5xl font-bold tracking-tight">LastBite</h1>
-          <p className="mt-3 text-xl">Redistribuição de excedentes alimentares</p>
-          <p className="mt-2 text-emerald-200">Simulação com dados fictícios para o Hack Brasil.</p>
+          <div className="workspace-brand"><Link href="/" className="workspace-wordmark"><span className="workspace-mark">L</span>lastbite<span>.</span></Link><span className="workspace-demo"><i /> AMBIENTE DE DEMONSTRAÇÃO</span></div>
           <nav aria-label="Áreas do LastBite" className="mt-6 flex flex-wrap gap-3">
             <Link href="/" className="rounded-lg border border-white/50 px-4 py-2">Início</Link>
             {([["central", "/central", "Central logística"], ["doador", "/doador", "Empresa doadora"], ["recebimento", "/recebimento", "ONG / recebimento"]] as const).map(([id, href, title]) => (
@@ -157,17 +160,18 @@ export default function Workspace({ panel }: { panel: "central" | "doador" | "re
           </nav>
         </div>
       </header>
-      <div className="mx-auto max-w-6xl space-y-5 px-6 py-8">
-        <div className="grid gap-3 sm:grid-cols-3">
-          <p className={card}><strong>{lots.filter((lot) => !lot.route).length}</strong> ofertas na fila</p>
-          <p className={card}><strong>{lots.filter((lot) => lot.route && !lot.delivered).length}</strong> rotas aguardando recebimento</p>
-          <p className={card}><strong>{receivedPortions}</strong> porções recebidas</p>
+      <div className="workspace-content mx-auto max-w-6xl space-y-5 px-6 py-8">
+        <section className="workspace-intro"><div><p className="eyebrow">{panelCopy[panel].eyebrow}</p><h1>{panelCopy[panel].title}</h1><p>{panelCopy[panel].description}</p></div><span className="workspace-scenario"><i /> Cenário fictício ativo</span></section>
+        <div className="workspace-metrics grid gap-3 sm:grid-cols-3" aria-label="Resumo da operação">
+          <article className="workspace-metric"><span className="metric-icon">↗</span><div><strong>{lots.filter((lot) => !lot.route).length}</strong><span>Ofertas na fila</span></div></article>
+          <article className="workspace-metric"><span className="metric-icon metric-amber">⌁</span><div><strong>{lots.filter((lot) => lot.route && !lot.delivered).length}</strong><span>Rotas aguardando</span></div></article>
+          <article className="workspace-metric"><span className="metric-icon metric-blue">✓</span><div><strong>{receivedPortions}</strong><span>Porções recebidas</span></div></article>
         </div>
         {panel === "central" && <p className="text-sm">
           Impacto estimado da simulação: {(receivedPortions * 0.45).toFixed(1)} kg de alimentos, {(receivedPortions * 0.45 * 2.5).toFixed(1)} kg de CO₂e.
           {elapsed.length > 0 && ` Tempo médio até o recebimento: ${Math.round(elapsed.reduce((sum, value) => sum + value, 0) / elapsed.length)} min.`}
         </p>}
-        <p role="status" className="min-h-6 font-medium">{busy ? "Processando…" : message}</p>
+        <p role="status" className={`workspace-status min-h-6 font-medium ${message ? "has-message" : ""}`}>{busy ? <><span className="status-spinner" /> Processando…</> : message}</p>
         {panel === "central" && <div className="grid gap-4 lg:grid-cols-[1.35fr_.8fr]">
           <section className={`${card} !space-y-3`} aria-labelledby="queue-title">
             <div className="flex flex-wrap items-end justify-between gap-2"><div><p className="eyebrow !mb-2">OPERAÇÃO DE HOJE</p><h2 id="queue-title" className="text-xl font-bold">Fila de ofertas</h2></div><span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold">{lots.filter((lot) => !lot.delivered).length} em acompanhamento</span></div>
@@ -181,10 +185,11 @@ export default function Workspace({ panel }: { panel: "central" | "doador" | "re
               {visibleLots.map((lot, index) => <option key={lot.id} value={lot.id}>Lote {visibleLots.length - index} · {lot.portions} porções · {lot.delivered ? "Recebido" : lot.route ? "Planejado" : "Na fila"}</option>)}
             </select>
           </label>}
-          {panel === "doador" && <section className={card}>
-            <h2 className="text-xl font-bold">Doador</h2>
+          {panel === "doador" && <section className={`${card} workspace-form-card`}>
+            <div className="section-title"><span className="section-index">01</span><div><p className="eyebrow !mb-1">NOVA OFERTA</p><h2 className="text-xl font-bold">Detalhes do excedente</h2></div></div>
+            <p className="form-lede">Use dados de demonstração para explorar a triagem. O resultado não é autorização sanitária.</p>
             <form onSubmit={submit} className="space-y-4">
-              <fieldset disabled={!ready || busy} className="grid gap-3">
+              <fieldset disabled={!ready || busy} className="workspace-form-grid grid gap-3">
                 <label className="grid gap-1">Estabelecimento doador
                   <select className="rounded border p-2" value={donorIndex} onChange={(event) => setDonorIndex(Number(event.target.value))}>
                     {donors.map((item, index) => <option key={item.name} value={index}>{item.name}</option>)}
@@ -198,9 +203,9 @@ export default function Workspace({ panel }: { panel: "central" | "doador" | "re
                     {Object.entries(examples).map(([value, fixture]) => <option key={value} value={value}>{fixture.label}</option>)}
                   </select>
                 </label>
-                <div className="flex flex-wrap gap-2">
-                  <button type="button" className="rounded border px-3 py-1" onClick={() => { setExample("accepted"); setDescription("30 marmitas lacradas de uma cozinha fictícia."); setPortions(30); setPreparedAt(""); }}>Preencher exemplo elegível</button>
-                  <button type="button" className="rounded border px-3 py-1" onClick={() => { setExample("rejected"); setDescription("Refeição fictícia sem registro de preparo."); setPortions(20); setPreparedAt(""); }}>Preencher exemplo impróprio</button>
+                <div className="demo-presets">
+                  <button type="button" className="preset-card" onClick={() => { setExample("accepted"); setDescription("30 marmitas lacradas de uma cozinha fictícia."); setPortions(30); setPreparedAt(""); }}><span className="preset-check">✓</span><span><strong>Exemplo elegível</strong><small>Oferta pronta para triagem</small></span><span aria-hidden="true">→</span></button>
+                  <button type="button" className="preset-card preset-rejected" onClick={() => { setExample("rejected"); setDescription("Refeição fictícia sem registro de preparo."); setPortions(20); setPreparedAt(""); }}><span className="preset-check">!</span><span><strong>Exemplo não elegível</strong><small>Veja como funciona a recusa</small></span><span aria-hidden="true">→</span></button>
                 </div>
                 <label className="grid gap-1">Descrição fictícia do lote
                   <input className="rounded border p-2" value={description} maxLength={160} onChange={(event) => setDescription(event.target.value)} />
@@ -218,13 +223,13 @@ export default function Workspace({ panel }: { panel: "central" | "doador" | "re
                     <option value="self_delivery">Entrega pelo doador</option>
                   </select>
                 </label>
-                <button className={button}>Avaliar oferta</button>
+                <button className={`${button} primary-action`}>Avaliar oferta <span aria-hidden="true">→</span></button>
               </fieldset>
             </form>
             <Link href="/central" className="underline">Abrir fila da Central logística</Link>
           </section>}
-          {panel === "central" && <section className={card}>
-            <h2 className="text-xl font-bold">Central logística</h2>
+          {panel === "central" && <section className={`${card} workspace-route-card`}>
+            <div className="section-title"><span className="section-index">02</span><div><p className="eyebrow !mb-1">PLANEJAMENTO DE ENTREGA</p><h2 className="text-xl font-bold">Rota do lote</h2></div></div>
             <RouteMap points={route?.geometry.coordinates} />
             <button className={button} disabled={busy || !lots.some((lot) => !lot.route)} onClick={optimize}>Otimizar fila por vencimento</button>
             <p>{donation ? `${donation.portions} porções · validade simulada até ${time.format(new Date(donation.expiresAt))}` : "Aguardando uma oferta aceita."}</p>
@@ -239,15 +244,16 @@ export default function Workspace({ panel }: { panel: "central" | "doador" | "re
             </>}
             {!donation && <p><Link href="/doador" className="underline">Cadastrar uma oferta</Link></p>}
           </section>}
-          {panel === "recebimento" && <section className={card}>
-            <h2 className="text-xl font-bold">Recebimento</h2>
+          {panel === "recebimento" && <section className={`${card} workspace-receipt-card`}>
+            <div className="section-title"><span className="section-index">03</span><div><p className="eyebrow !mb-1">REGISTRO DE ENTREGA</p><h2 className="text-xl font-bold">Conferir recebimento</h2></div></div>
             {received.length > 0 && <ul className="space-y-1" aria-label="Estoque recebido na simulação">
               {Object.entries(received.reduce<Record<string, number>>((stock, lot) => {
                 if (lot.route) stock[lot.route.destination] = (stock[lot.route.destination] ?? 0) + lot.portions;
                 return stock;
               }, {})).map(([point, stock]) => <li key={point}>{point} · {stock} porções recebidas</li>)}
             </ul>}
-            <p>{route ? `${route.destination} · previsão às ${time.format(new Date(route.dropoffAt))}` : "Aguardando uma rota planejada."}</p>
+            <div className={`delivery-summary ${route ? "delivery-planned" : "delivery-empty"}`}><span className="delivery-summary-icon">{route ? "⌖" : "…"}</span><div><strong>{route ? route.destination : "Nenhuma entrega prevista"}</strong><span>{route ? `Previsão de chegada às ${time.format(new Date(route.dropoffAt))}` : "Assim que a central planejar uma rota, ela aparecerá aqui."}</span></div></div>
+            {!route && <Link className="next-step-link" href="/central"><span>Próxima etapa</span><strong>Acompanhar planejamento logístico <span aria-hidden="true">→</span></strong></Link>}
             <button className={button} disabled={!route || delivered || busy} onClick={() => {
               if (!route || !donation) return;
               if (Date.now() > Date.parse(donation.expiresAt)) {
@@ -259,7 +265,7 @@ export default function Workspace({ panel }: { panel: "central" | "doador" | "re
                 saveLots(lots.map((lot) => lot.id === donation.id ? { ...lot, delivered: true, deliveredAt: Date.now() } : lot));
                 setMessage("Recebimento simulado confirmado.");
               });
-            }}>{delivered ? "Recebimento confirmado" : "Confirmar recebimento"}</button>
+            }}>{delivered ? "✓ Recebimento confirmado" : "Confirmar recebimento →"}</button>
           </section>}
         </div>
         <div className="flex flex-wrap items-center justify-between gap-3">

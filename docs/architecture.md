@@ -2,7 +2,7 @@
 
 ## Estado atual
 
-O MVP tem páginas separadas em `/` (landing), `/central`, `/doador` e `/recebimento`. Cada aba pode carregar quatro lotes iniciais, cadastrar ofertas em seis doadores, visualizar quatro pontos no Leaflet e confirmar os lotes individualmente. A Central prioriza a fila pela expiração, separa a coleta expressa e tenta consolidar coletas compatíveis. `POST /api/routes` cruza distância e demanda restante, consulta OSRM com alternativa local e compara a previsão de entrega com a expiração de cada lote.
+O MVP tem páginas separadas em `/` (landing), `/central`, `/doador` e `/recebimento`. Cada aba pode carregar quatro lotes iniciais, cadastrar ofertas em seis doadores, visualizar quatro pontos no Leaflet e confirmar os lotes individualmente. A Central prioriza a fila pela expiração, separa a coleta expressa e tenta consolidar coletas compatíveis. `POST /api/routes` cruza distância e demanda restante, consulta OSRM com alternativa local e compara a previsão de entrega com a expiração de cada lote. O mapa da Central solicita a localização apenas após ação explícita, ou pesquisa cidades brasileiras pelo Photon; essa localização serve apenas para recentralizar a tela e não é persistida.
 
 A entrada pública inclui landing page e seleção de perfil (`/acesso`); o jurado pode abrir a Central sem cadastro. Empresa doadora e ONG/ponto de distribuição acessam os painéis sintéticos de `/doador` e `/recebimento`. Não há contas persistentes nem autenticação real nesta versão.
 
@@ -21,6 +21,7 @@ Fluxo planejado: doador → validação de entrada e triagem demonstrativa → l
 - Instantes persistidos usam `TIMESTAMPTZ`, são comparados como instantes UTC e formatados na apresentação conforme o fuso local.
 - Perecibilidade pertence a cada lote: somar tempos de rota não substitui checar o horário previsto de dropoff do lote correspondente.
 - Rota pública OSRM não é dependência crítica: timeout de 4 s ou erro aciona haversine × 1,3, velocidade média configurável e LineString GeoJSON entre pontos ordenados.
+- A busca manual de cidade consulta Photon (`photon.komoot.io`) somente após envio, limita resultados a cinco, consulta no máximo uma vez por segundo e mantém cache por tela. O serviço público é best-effort; em caso de falha, a Central mantém o cenário de São Paulo disponível. As coordenadas do navegador não são enviadas ao Photon nem ao backend do LastBite; o mapa carrega tiles do OpenStreetMap da área selecionada.
 - Cada resposta de triagem é validada em runtime. Limite por IP/caching e fallback determinístico reduzem falhas e abuso, mas limite em memória local não garante cota global em funções serverless; esse limite deve ficar explícito até escolher armazenamento distribuído.
 
 ## Persistência e confiança
