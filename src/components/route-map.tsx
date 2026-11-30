@@ -184,7 +184,7 @@ export default function RouteMap({ points }: { points?: [number, number][] }) {
     setMessage("Mapa voltou ao cenário fictício de São Paulo.");
   }
 
-  async function searchCity(event: FormEvent<HTMLFormElement>) {
+  function searchCity(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const query = city.trim();
     if (query.length < 2 || searchBusy) return;
@@ -198,56 +198,58 @@ export default function RouteMap({ points }: { points?: [number, number][] }) {
     setResults([]);
     setMessage("Pesquisando cidades no Brasil…");
 
-    try {
-      let features = cityCacheRef.current.get(key);
-      if (!features) {
-        const waitMs = Math.max(0, 1_100 - (Date.now() - lastSearchAtRef.current));
-        if (waitMs) await new Promise((resolve) => window.setTimeout(resolve, waitMs));
-        if (controller.signal.aborted) return;
-        lastSearchAtRef.current = Date.now();
+    void (async () => {
+      try {
+        let features = cityCacheRef.current.get(key);
+        if (!features) {
+          const waitMs = Math.max(0, 1_100 - (Date.now() - lastSearchAtRef.current));
+          if (waitMs) await new Promise((resolve) => window.setTimeout(resolve, waitMs));
+          if (controller.signal.aborted) return;
+          lastSearchAtRef.current = Date.now();
 
-        const url = new URL("https://photon.komoot.io/api/");
-        url.searchParams.set("q", query);
-        url.searchParams.set("countrycode", "BR");
-        url.searchParams.set("limit", "5");
-        url.searchParams.append("layer", "city");
-        url.searchParams.append("layer", "locality");
+          const url = new URL("https://photon.komoot.io/api/");
+          url.searchParams.set("q", query);
+          url.searchParams.set("countrycode", "BR");
+          url.searchParams.set("limit", "5");
+          url.searchParams.append("layer", "city");
+          url.searchParams.append("layer", "locality");
 
-        const timeout = window.setTimeout(() => controller.abort(), 7_000);
-        let response: Response;
-        try {
-          response = await fetch(url, { signal: controller.signal });
-        } finally {
-          window.clearTimeout(timeout);
+          const timeout = window.setTimeout(() => controller.abort(), 7_000);
+          let response: Response;
+          try {
+            response = await fetch(url, { signal: controller.signal });
+          } finally {
+            window.clearTimeout(timeout);
+          }
+          if (!response.ok) throw new Error("Busca indisponível");
+          const payload: unknown = await response.json();
+          const items = payload && typeof payload === "object" && "features" in payload && Array.isArray(payload.features)
+            ? payload.features.filter(isCityFeature)
+            : [];
+          const cityTypes = new Set(["municipality", "city", "town"]);
+          features = items.filter((item) => {
+            const type = item.properties.osm_value?.toLowerCase();
+            return item.properties.countrycode?.toLowerCase() === "br" && (!type || cityTypes.has(type));
+          });
+          if (features.length > 0) cityCacheRef.current.set(key, features);
         }
-        if (!response.ok) throw new Error("Busca indisponível");
-        const payload: unknown = await response.json();
-        const items = payload && typeof payload === "object" && "features" in payload && Array.isArray(payload.features)
-          ? payload.features.filter(isCityFeature)
-          : [];
-        const cityTypes = new Set(["municipality", "city", "town"]);
-        features = items.filter((item) => {
-          const type = item.properties.osm_value?.toLowerCase();
-          return item.properties.countrycode?.toLowerCase() === "br" && (!type || cityTypes.has(type));
-        });
-        if (features.length > 0) cityCacheRef.current.set(key, features);
-      }
 
-      if (requestId !== requestIdRef.current) return;
-      setResults(features);
-      setMessage(features.length
-        ? `${features.length} resultado${features.length === 1 ? "" : "s"} encontrado${features.length === 1 ? "" : "s"}. Escolha uma cidade para centralizar o mapa.`
-        : "Nenhuma cidade encontrada. Tente incluir o estado, por exemplo: Campinas, SP.");
-    } catch {
-      if (requestId === requestIdRef.current) {
-        setMessage("A busca de cidades está indisponível. Tente novamente ou volte ao cenário fictício de São Paulo.");
+        if (requestId !== requestIdRef.current) return;
+        setResults(features);
+        setMessage(features.length
+          ? `${features.length} resultado${features.length === 1 ? "" : "s"} encontrado${features.length === 1 ? "" : "s"}. Escolha uma cidade para centralizar o mapa.`
+          : "Nenhuma cidade encontrada. Tente incluir o estado, por exemplo: Campinas, SP.");
+      } catch {
+        if (requestId === requestIdRef.current) {
+          setMessage("A busca de cidades está indisponível. Tente novamente ou volte ao cenário fictício de São Paulo.");
+        }
+      } finally {
+        if (requestId === requestIdRef.current) {
+          setSearchBusy(false);
+          requestRef.current = null;
+        }
       }
-    } finally {
-      if (requestId === requestIdRef.current) {
-        setSearchBusy(false);
-        requestRef.current = null;
-      }
-    }
+    })();
   }
 
   return (

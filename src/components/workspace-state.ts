@@ -1,0 +1,91 @@
+import { useSyncExternalStore } from "react";
+import { type Donation, type DonationInput } from "@/lib/demo";
+import type { RouteEstimate } from "@/lib/osrm";
+
+export type PlannedRoute = RouteEstimate & {
+  destination: string;
+  dropoffAt: string;
+  stops: { action: string; name: string }[];
+};
+
+export type Lot = Donation & {
+  id: string;
+  createdAt?: number;
+  deliveredAt?: number;
+  persistedId?: string;
+  route?: PlannedRoute;
+  delivered?: boolean;
+};
+
+export const storageKey = "lastbite:lots";
+export const emptyLots = "[]";
+
+export const timeFormatter = new Intl.DateTimeFormat("pt-BR", {
+  timeZone: "America/Sao_Paulo",
+  hour: "2-digit",
+  minute: "2-digit",
+});
+
+export const subscribeToHydration = () => () => {};
+
+export function subscribeLots(listener: () => void) {
+  window.addEventListener(storageKey, listener);
+  return () => window.removeEventListener(storageKey, listener);
+}
+
+export function saveLots(lots: Lot[]) {
+  sessionStorage.setItem(storageKey, JSON.stringify(lots));
+  window.dispatchEvent(new Event(storageKey));
+}
+
+export function useLots(): Lot[] {
+  const snapshot = useSyncExternalStore(
+    subscribeLots,
+    () => sessionStorage.getItem(storageKey) ?? emptyLots,
+    () => emptyLots,
+  );
+  return JSON.parse(snapshot);
+}
+
+export async function postApi<T>(path: string, body: unknown): Promise<T> {
+  const response = await fetch(path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error ?? "Serviço indisponível.");
+  return data;
+}
+
+export function registerDonation(input: DonationInput) {
+  return postApi<{
+    accepted: boolean;
+    reason: string;
+    expiresAt: string;
+    persistedId?: string;
+    risk: string;
+    transport: string;
+    minutes: number;
+  }>("/api/triage", input);
+}
+
+export function toLot(input: DonationInput, result: Awaited<ReturnType<typeof registerDonation>>): Lot {
+  return {
+    ...input,
+    id: crypto.randomUUID(),
+    createdAt: Date.now(),
+    expiresAt: result.expiresAt,
+    persistedId: result.persistedId,
+  };
+}
+
+export function calculateAllocations(lots: Lot[], except: string) {
+  const totals: Record<string, number> = {};
+  for (const lot of lots) {
+    if (lot.id === except || !lot.route) continue;
+    const point = lot.route.destination;
+    totals[point] = (totals[point] ?? 0) + lot.portions;
+  }
+  return totals;
+}
